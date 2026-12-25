@@ -2,9 +2,10 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useRef, useState } from "react";
+import type { ComponentType } from "react";
 import type { PlayerRef } from "@remotion/player";
 import { WatchScreen, sampleFrameSvg } from "@popshorts/ui";
-import { StoryVideo, VIDEO_FPS, VIDEO_HEIGHT, VIDEO_WIDTH, totalFrames } from "@popshorts/video";
+import { StoryVideo, VIDEO_FPS, VIDEO_HEIGHT, VIDEO_WIDTH, sceneStarts, totalFrames } from "@popshorts/video";
 import type { StoryVideoProps } from "@popshorts/video";
 import { readyVideo } from "../lib/sample";
 
@@ -32,8 +33,7 @@ export function WatchClient() {
   );
 
   function pick(index: number) {
-    const before = video.scenes.slice(0, index - 1).reduce((n, s) => n + Math.round((s.seconds ?? 5) * VIDEO_FPS), 0);
-    ref.current?.seekTo(before);
+    ref.current?.seekTo(sceneStarts(props.scenes)[index - 1]);
     setCurrent(index);
   }
 
@@ -46,8 +46,8 @@ export function WatchClient() {
       player={
         <Player
           ref={ref}
-          component={StoryVideo}
-          inputProps={props}
+          component={StoryVideo as unknown as ComponentType<Record<string, unknown>>}
+          inputProps={props as unknown as Record<string, unknown>}
           durationInFrames={totalFrames(props.scenes)}
           compositionWidth={VIDEO_WIDTH}
           compositionHeight={VIDEO_HEIGHT}

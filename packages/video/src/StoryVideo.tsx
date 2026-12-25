@@ -32,8 +32,23 @@ export const VIDEO_WIDTH = 1080;
 export const VIDEO_HEIGHT = 1920;
 export const VIDEO_FPS = 30;
 
+export function sceneFrames(scene: VideoScene): number {
+  return Math.round(scene.seconds * VIDEO_FPS);
+}
+
+/** First frame of every scene, in order. */
+export function sceneStarts(scenes: VideoScene[]): number[] {
+  const starts: number[] = [];
+  let at = 0;
+  for (const s of scenes) {
+    starts.push(at);
+    at += sceneFrames(s);
+  }
+  return starts;
+}
+
 export function totalFrames(scenes: VideoScene[]): number {
-  return scenes.reduce((n, s) => n + Math.round(s.seconds * VIDEO_FPS), 0);
+  return scenes.reduce((n, s) => n + sceneFrames(s), 0);
 }
 
 function Captions({ words, colors, fontFamily }: { words: CaptionWord[]; colors: CaptionColors; fontFamily: string }) {
@@ -67,16 +82,14 @@ function Captions({ words, colors, fontFamily }: { words: CaptionWord[]; colors:
 
 /** One 9:16 composition, used by the in-browser preview and, later, the render task. */
 export function StoryVideo({ scenes, fontFamily, colors = defaultCaptionColors }: StoryVideoProps) {
-  let from = 0;
+  const starts = sceneStarts(scenes);
   return (
     <AbsoluteFill style={{ background: colors.ink }}>
       {scenes.map((scene, i) => {
-        const frames = Math.round(scene.seconds * VIDEO_FPS);
-        const start = from;
-        from += frames;
+        const frames = sceneFrames(scene);
         const words = scene.words ?? evenWordTimings(scene.line, 0, scene.seconds);
         return (
-          <Sequence key={i} from={start} durationInFrames={frames}>
+          <Sequence key={i} from={starts[i]} durationInFrames={frames}>
             <AbsoluteFill>
               {scene.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- Remotion composition, not a Next page

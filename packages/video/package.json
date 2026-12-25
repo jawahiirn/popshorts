@@ -6,5 +6,5 @@
   "exports": { ".": "./src/index.ts" },
   "scripts": { "test": "vitest run" },
   "dependencies": { "remotion": "^4", "react": "^19", "react-dom": "^19" },
-  "devDependencies": { "@types/react": "^19", "vitest": "*" }
+  "devDependencies": { "@types/react": "^19", "vitest": "^5" }
 }
