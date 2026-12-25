@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
+import { Shell } from "../components/Shell";
 import "./globals.css";
 
 // The tokens name --font-bricolage; headings are set narrow with font-stretch.
@@ -18,7 +19,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={bricolage.variable}>
-      <body className="bg-paper font-sans text-base text-ink">{children}</body>
+      <body className="bg-paper font-sans text-base text-ink">
+        <Shell>{children}</Shell>
+      </body>
     </html>
   );
 }

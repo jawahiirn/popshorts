@@ -1,0 +1,200 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import axe from "axe-core";
+import {
+  AppShell, CreateScreen, FailedScreen, FirstVisitScreen, LibraryScreen, MakingScreen, Panel, WatchScreen,
+} from "@popshorts/ui";
+import type { SceneView, StepStatus } from "@popshorts/ui";
+import { failedVideo, libraryVideos, makingVideo, readyVideo } from "../lib/sample";
+
+afterEach(cleanup);
+
+async function violations(container: HTMLElement) {
+  // jsdom has no layout, so colour contrast is checked on the real pages instead.
+  const result = await axe.run(container, {
+    rules: { "color-contrast": { enabled: false }, region: { enabled: false } },
+  });
+  return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" | ")}`);
+}
+
+describe("CreateScreen", () => {
+  it("says what the button does and costs, and submits the sentence", () => {
+    const onCreate = vi.fn();
+    render(<CreateScreen costCredits={10} onCreate={onCreate} />);
+    fireEvent.change(screen.getByLabelText(/about/), { target: { value: "a cat in a hat" } });
+    fireEvent.change(screen.getByLabelText(/Tell me a/), { target: { value: "comedy" } });
+    fireEvent.click(screen.getByRole("button", { name: "Make video, 10 credits" }));
+    expect(onCreate).toHaveBeenCalledWith({ kind: "comedy", topic: "a cat in a hat", seconds: 30, style: "watercolour" });
+  });
+
+  it("recolours the stage with the kind of story", () => {
+    const { container } = render(<CreateScreen costCredits={10} onCreate={() => {}} />);
+    fireEvent.change(screen.getByLabelText(/Tell me a/), { target: { value: "thriller" } });
+    expect(container.querySelector("form")?.getAttribute("data-story")).toBe("thriller");
+  });
+
+  it("does not submit an empty topic and says why", () => {
+    const onCreate = vi.fn();
+    render(<CreateScreen costCredits={10} onCreate={onCreate} />);
+    fireEvent.change(screen.getByLabelText(/about/), { target: { value: "  " } });
+    expect((screen.getByRole("button", { name: /Make video/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("Say what it is about first.")).toBeTruthy();
+    expect(onCreate).not.toHaveBeenCalled();
+  });
+
+  it("marks the chosen drawing style", () => {
+    render(<CreateScreen costCredits={10} onCreate={() => {}} />);
+    const comic = screen.getByRole("button", { name: /Comic/ });
+    expect(comic.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(comic);
+    expect(comic.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: /Watercolour/ }).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("has no axe violations", async () => {
+    const { container } = render(<CreateScreen costCredits={10} onCreate={() => {}} />);
+    expect(await violations(container)).toEqual([]);
+  });
+});
+
+describe("Panel", () => {
+  const statuses: StepStatus[] = ["waiting", "queued", "running", "succeeded", "failed", "canceled"];
+  const labels: Record<StepStatus, string> = {
+    waiting: "Waiting", queued: "Up next", running: "Drawing", succeeded: "Drawn", failed: "No picture", canceled: "Stopped",
+  };
+  it.each(statuses)("shows the %s state in words", (status) => {
+    const scene: SceneView = { id: "a", index: 2, line: "A line.", status, sample: "beam" };
+    render(<ol><Panel scene={scene} style="comic" /></ol>);
+    expect(screen.getByText("A line.")).toBeTruthy();
+    if (status === "succeeded") {
+      expect(screen.getByRole("img").getAttribute("aria-label")).toContain("Sample picture");
+    } else {
+      expect(screen.getByText(labels[status])).toBeTruthy();
+    }
+  });
+});
+
+describe("MakingScreen", () => {
+  it("names the real step and lists every step without a percentage", () => {
+    const { container } = render(<MakingScreen video={makingVideo} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Drawing scene 4 of 5");
+    const steps = within(screen.getByRole("region", { name: "Steps" }));
+    expect(steps.getByText("Pictures, 3 of 5")).toBeTruthy();
+    expect(steps.getByText("Captions, waiting")).toBeTruthy();
+    expect(container.textContent).not.toMatch(/%/);
+    expect(screen.getByText("Second try. The image service was busy.")).toBeTruthy();
+  });
+  it("has no axe violations", async () => {
+    const { container } = render(<MakingScreen video={makingVideo} />);
+    expect(await violations(container)).toEqual([]);
+  });
+});
+
+describe("FailedScreen", () => {
+  it("says what failed, what was kept, what it cost and what to press", () => {
+    const onRetry = vi.fn();
+    render(<FailedScreen video={failedVideo} libraryHref="/library" onRetry={onRetry} onEditLine={() => {}} />);
+    const alert = screen.getByRole("alert").textContent ?? "";
+    expect(alert).toMatch(/safety filter/);
+    expect(alert).toMatch(/saved/);
+    expect(alert).toMatch(/no credits were taken/);
+    expect(alert).toMatch(/Retry scene 4/);
+    fireEvent.click(screen.getByRole("button", { name: "Retry scene 4" }));
+    expect(onRetry).toHaveBeenCalledWith(4);
+  });
+  it("lets the user change the wording of the failed scene only", () => {
+    const onEditLine = vi.fn();
+    render(<FailedScreen video={failedVideo} libraryHref="/library" onRetry={() => {}} onEditLine={onEditLine} />);
+    expect(screen.getAllByRole("textbox")).toHaveLength(1);
+    const box = screen.getByRole("textbox", { name: "Scene 4 wording" });
+    fireEvent.change(box, { target: { value: "A new line." } });
+    fireEvent.blur(box);
+    expect(onEditLine).toHaveBeenCalledWith("s4", "A new line.");
+  });
+  it("has no axe violations", async () => {
+    const { container } = render(<FailedScreen video={failedVideo} libraryHref="/library" onRetry={() => {}} onEditLine={() => {}} />);
+    expect(await violations(container)).toEqual([]);
+  });
+});
+
+describe("WatchScreen", () => {
+  it("puts the player in its slot and picks scenes", () => {
+    const onPick = vi.fn();
+    render(<WatchScreen video={readyVideo} createHref="/" player={<div data-testid="player" />} currentScene={5} onPickScene={onPick} />);
+    expect(screen.getByTestId("player")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Scene 5" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Scene 2" }));
+    expect(onPick).toHaveBeenCalledWith(2);
+  });
+  it("offers Download only when it can", () => {
+    const { rerender } = render(<WatchScreen video={readyVideo} createHref="/" player={null} />);
+    expect(screen.queryByRole("button", { name: "Download MP4" })).toBeNull();
+    const onDownload = vi.fn();
+    rerender(<WatchScreen video={readyVideo} createHref="/" player={null} onDownload={onDownload} />);
+    fireEvent.click(screen.getByRole("button", { name: "Download MP4" }));
+    expect(onDownload).toHaveBeenCalled();
+  });
+  it("has no axe violations", async () => {
+    const { container } = render(<WatchScreen video={readyVideo} createHref="/" player={<div />} currentScene={1} onPickScene={() => {}} />);
+    expect(await violations(container)).toEqual([]);
+  });
+});
+
+describe("LibraryScreen", () => {
+  const hrefFor = () => "/x";
+  it("shows each status with its actions", () => {
+    const onDelete = vi.fn();
+    render(<LibraryScreen videos={libraryVideos} hrefFor={hrefFor} onDelete={onDelete} createHref="/" />);
+    expect(screen.getByText("Ready, 29 s, today")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Follow" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Retry" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Delete Why an octopus has three hearts" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Delete My cat applies for a job" }));
+    expect(onDelete).toHaveBeenCalledWith("sample-lib-cat");
+  });
+  it("designs the empty state", () => {
+    render(<LibraryScreen videos={[]} hrefFor={hrefFor} onDelete={() => {}} createHref="/" />);
+    expect(screen.getByRole("link", { name: "Make a video" })).toBeTruthy();
+  });
+  it("has no axe violations", async () => {
+    const { container } = render(<LibraryScreen videos={libraryVideos} hrefFor={hrefFor} onDelete={() => {}} createHref="/" />);
+    expect(await violations(container)).toEqual([]);
+  });
+});
+
+describe("FirstVisitScreen and AppShell", () => {
+  it("first visit says what 30 credits buy", () => {
+    render(<FirstVisitScreen createHref="/" freeCredits={30} costCredits={10} />);
+    expect(screen.getByText("30 credits, enough for 3 videos")).toBeTruthy();
+  });
+  it("marks the current page and the sample banner, with no axe violations", async () => {
+    const { container } = render(
+      <AppShell nav={[{ label: "New story", href: "/", current: true }, { label: "Shelf", href: "/library" }]} credits="30 credits" banner="Sample data.">
+        <main><h1>Hi</h1></main>
+      </AppShell>,
+    );
+    expect(screen.getByRole("link", { name: "New story" }).getAttribute("aria-current")).toBe("page");
+    expect(await violations(container)).toEqual([]);
+  });
+});
+
+describe("keyboard", () => {
+  it("every control on every screen is a native, focusable element", () => {
+    const screens = [
+      <CreateScreen key="1" costCredits={10} onCreate={() => {}} />,
+      <FailedScreen key="2" video={failedVideo} libraryHref="/l" onRetry={() => {}} onEditLine={() => {}} />,
+      <LibraryScreen key="3" videos={libraryVideos} hrefFor={() => "/x"} onDelete={() => {}} createHref="/" />,
+      <WatchScreen key="4" video={readyVideo} createHref="/" player={null} onDownload={() => {}} onPickScene={() => {}} />,
+    ];
+    for (const ui of screens) {
+      const { container, unmount } = render(ui);
+      const clickable = container.querySelectorAll("[onclick], [role=button]");
+      expect(clickable).toHaveLength(0);
+      container.querySelectorAll("button, a, select, textarea").forEach((el) => {
+        expect(el.getAttribute("tabindex")).not.toBe("-1");
+      });
+      unmount();
+    }
+  });
+});
