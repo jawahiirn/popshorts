@@ -9,11 +9,13 @@
   },
   "peerDependencies": {
     "react": "^19",
-    "react-dom": "^19"
+    "react-dom": "^19",
+    "next": "^16"
   },
   "devDependencies": {
     "@types/react": "^19",
     "react": "^19",
-    "react-dom": "^19"
+    "react-dom": "^19",
+    "next": "^16"
   }
 }
