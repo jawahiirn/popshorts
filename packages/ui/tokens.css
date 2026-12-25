@@ -1,0 +1,57 @@
+/* Direction C, "Story panels". Tailwind v4 theme: import after `@import "tailwindcss";`.
+   The default colours, fonts, sizes, radii, shadows and easings are cleared on purpose,
+   so a generic class such as bg-indigo-500 or rounded-2xl does not exist.
+   Not yet compiled: nothing is installed. */
+
+@theme static {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --ease-*: initial;
+
+  --color-paper: #ffffff;
+  --color-ink: #141211;
+  --color-soft: #55504c;      /* secondary text, on paper only */
+  --color-accent: #ffd23f;    /* action and selection; text on it is ink */
+  --color-danger: #b42318;    /* failure only */
+
+  /* one field colour per kind of story; text on them is paper */
+  --color-bedtime: #1f3a93;
+  --color-thriller: #0d4f3c;
+  --color-comedy: #b3341a;
+  --color-funfact: #0a5f7d;
+
+  /* the app loads Bricolage Grotesque with next/font and sets --font-bricolage */
+  --font-sans: var(--font-bricolage), "Bricolage Grotesque", sans-serif;
+
+  /* six sizes, no more */
+  --text-sm: 0.875rem;       --text-sm--line-height: 1.4;
+  --text-base: 1rem;         --text-base--line-height: 1.45;
+  --text-lg: 1.125rem;       --text-lg--line-height: 1.45;
+  --text-xl: 1.5rem;         --text-xl--line-height: 1.1;
+  --text-2xl: 2rem;          --text-2xl--line-height: 1.05;
+  --text-display: clamp(2rem, 5vw, 3.75rem);  --text-display--line-height: 1.02;
+
+  --radius-block: 0.5rem;    /* the only corner radius, besides full circles */
+  --shadow-press: 5px 5px 0 var(--color-ink);  /* marketing page only */
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* the current story's colour: set data-story on a wrapper, use bg-field */
+@theme inline {
+  --color-field: var(--story-field);
+}
+
+:root,
+[data-story="bedtime"] { --story-field: var(--color-bedtime); }
+[data-story="thriller"] { --story-field: var(--color-thriller); }
+[data-story="comedy"] { --story-field: var(--color-comedy); }
+[data-story="funfact"] { --story-field: var(--color-funfact); }
+
+@layer base {
+  :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 3px; }
+  /* ink disappears on a story colour, so the ring turns yellow there */
+  .on-field :focus-visible { outline-color: var(--color-accent); }
+}
