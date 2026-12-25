@@ -21,6 +21,8 @@ export interface SceneView {
   sample?: SampleArt;
   /** One short line under the picture, such as "Second try. The image service was busy." */
   note?: string;
+  /** Length of the scene in seconds, when known. */
+  seconds?: number;
 }
 
 export interface StepSummaryView {
