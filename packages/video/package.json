@@ -1,0 +1,10 @@
+{
+  "name": "@popshorts/video",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "test": "vitest run" },
+  "dependencies": { "remotion": "^4", "react": "^19", "react-dom": "^19" },
+  "devDependencies": { "@types/react": "^19", "vitest": "*" }
+}
