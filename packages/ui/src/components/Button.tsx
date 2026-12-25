@@ -16,6 +16,5 @@ export function Button({ tone = "plain", className = "", ...rest }: ButtonHTMLAt
 
 /** A link that looks like a button. */
 export function ButtonLink({ tone = "plain", className = "", ...rest }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { tone?: Tone }) {
-  // eslint-disable-next-line jsx-a11y/anchor-has-content -- content arrives through rest.children
   return <a className={`${base} ${tones[tone]} ${className}`} {...rest} />;
 }
