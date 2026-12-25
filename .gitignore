@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+dist/
+.netlify/
+.trigger/
+
+# secrets stay on your machine; only the empty example is committed
+.env
+.env.*
+!.env.example
+
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
