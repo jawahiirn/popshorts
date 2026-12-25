@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - packages/*
+# build scripts pnpm may run (everything else is blocked)
+onlyBuiltDependencies:
+  - sharp
+  - unrs-resolver
