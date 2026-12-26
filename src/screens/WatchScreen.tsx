@@ -36,7 +36,12 @@ export function WatchScreen({ video, player, onDownload, createHref, currentScen
                   onClick={() => onPickScene?.(s.index)}
                   className={`block aspect-[4/5] min-h-11 w-full overflow-hidden rounded-block border-3 ${currentScene === s.index ? "border-accent" : "border-paper"}`}
                 >
-                  {s.sample ? <SampleFrame art={s.sample} style={video.style} /> : null}
+                  {s.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- plain img keeps the package free of next/image
+                    <img src={s.imageUrl} alt="" className="h-full w-full object-cover" />
+                  ) : s.sample ? (
+                    <SampleFrame art={s.sample} style={video.style} />
+                  ) : null}
                 </button>
               </li>
             ))}

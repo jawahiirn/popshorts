@@ -16,7 +16,7 @@ export function FailedScreen({ video, onRetry, onEditLine, libraryHref }: {
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
       <h1 className="text-display font-extrabold [font-stretch:80%]">
-        {failure ? `Scene ${failure.sceneIndex} would not draw` : "Something went wrong"}
+        {failure ? failure.title : "Something went wrong"}
       </h1>
       <p role="alert" className="mt-2 max-w-xl">
         {failure ? failure.message : "The video stopped. What was made is saved and no credits were taken."}
@@ -28,7 +28,9 @@ export function FailedScreen({ video, onRetry, onEditLine, libraryHref }: {
       </ol>
       <div className="mt-6 flex flex-wrap gap-3">
         {failure ? (
-          <Button tone="ink" onClick={() => onRetry(failure.sceneIndex)}>Retry scene {failure.sceneIndex}</Button>
+          <Button tone="ink" onClick={() => onRetry(failure.sceneIndex)}>
+            {failure.sceneIndex > 0 ? `Retry scene ${failure.sceneIndex}` : "Retry"}
+          </Button>
         ) : null}
         <ButtonLink href={libraryHref}>Keep for later</ButtonLink>
       </div>
