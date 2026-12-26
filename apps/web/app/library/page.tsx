@@ -1,7 +1,23 @@
+import { listVideos } from "@popshorts/db";
 import { LibraryClient } from "../../components/LibraryClient";
+import { SignOutButton } from "../../components/SignInClient";
+import { getDb } from "../../lib/db";
+import { requireUser } from "../../lib/session";
+import { libraryView } from "../../lib/view";
 
 export const metadata = { title: "Your shelf | PopShorts" };
+export const dynamic = "force-dynamic";
 
-export default function Page() {
-  return <LibraryClient />;
+export default async function Page() {
+  const user = await requireUser();
+  const rows = await listVideos(getDb(), user.id);
+  return (
+    <>
+      <LibraryClient initial={rows.map(libraryView)} />
+      <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 pb-10 sm:px-8">
+        <p className="text-sm text-soft">Signed in as {user.name}</p>
+        <SignOutButton />
+      </div>
+    </>
+  );
 }

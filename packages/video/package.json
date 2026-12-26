@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@popshorts/core": "workspace:*",
     "@remotion/google-fonts": "4.0.551",
     "react": "^19",
     "react-dom": "^19",
