@@ -11,6 +11,9 @@ Secrets are never committed, and none is named `NEXT_PUBLIC_`. Set them in each 
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | yes | | | GitHub, Settings, Developer settings, OAuth Apps. Callback URL: `https://popshorts.netlify.app/api/auth/callback/github` |
 | `TRIGGER_SECRET_KEY` | yes | | yes | Trigger.dev, API keys, **Prod** secret key (`tr_prod_...`) |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | yes (to make links) | yes | | Cloudflare R2; bucket `popshorts` |
+| `GEMINI_API_KEY` | | yes | | Google AI Studio, Get API key. Script and voice (phase 5) |
+| `REPLICATE_API_TOKEN` | | yes | | Replicate, Account, API tokens. Pictures (phase 5) |
+| `REAL_PROVIDER_EMAILS` | | yes | | Comma-separated sign-in emails that get real providers. Everyone else, and every run without both keys, gets placeholders |
 
 Netlify's setting: Project configuration, Environment variables. Mark every secret as a secret and limit it to Production.
 
