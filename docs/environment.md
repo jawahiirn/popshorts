@@ -1,0 +1,29 @@
+# Environment variables
+
+Secrets are never committed, and none is named `NEXT_PUBLIC_`. Set them in each service's own settings page; `.env.local` (gitignored) is for running things on your machine.
+
+| Variable | Netlify (web) | Trigger.dev (Prod and Dev) | `.env.local` | Where it comes from |
+|---|---|---|---|---|
+| `DATABASE_URL` | yes | yes | yes (to migrate) | Neon: Connect, pooled connection string |
+| `BETTER_AUTH_SECRET` | yes | | | Any random string of 32+ characters you generate, for example `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | optional | | | `https://popshorts.netlify.app`; Netlify's own `URL` is used if unset |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | yes | | | Google Cloud Console, OAuth client (Web). Redirect URI: `https://popshorts.netlify.app/api/auth/callback/google` |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | yes | | | GitHub, Settings, Developer settings, OAuth Apps. Callback URL: `https://popshorts.netlify.app/api/auth/callback/github` |
+| `TRIGGER_SECRET_KEY` | yes | | yes | Trigger.dev, API keys, **Prod** secret key (`tr_prod_...`) |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | yes (to make links) | yes | | Cloudflare R2; bucket `popshorts` |
+
+Netlify's setting: Project configuration, Environment variables. Mark every secret as a secret and limit it to Production.
+
+## First-time database setup
+
+Put `DATABASE_URL` in `.env.local`, then:
+
+```powershell
+pnpm --filter @popshorts/db migrate
+```
+
+Run it again after any new migration (`pnpm --filter @popshorts/db generate` creates them).
+
+## Check what is missing
+
+`/sign-in` lists the names of missing variables (never values).
