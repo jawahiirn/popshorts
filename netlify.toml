@@ -8,6 +8,8 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # The bucket name is "popshorts", which also appears in the code, so Netlify's secret scan would block every deploy.
+  SECRETS_SCAN_OMIT_KEYS = "R2_BUCKET"
 
 [[headers]]
   for = "/*"
