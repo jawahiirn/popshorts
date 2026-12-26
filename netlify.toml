@@ -3,6 +3,8 @@
   base = "apps/web"
   command = "pnpm build"
   publish = ".next"
+  # Skip the build (and its 15 credits) when nothing the web app uses changed. Task-only changes do not deploy the site.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF . ../../packages/ui ../../packages/video ../../pnpm-lock.yaml ../../netlify.toml"
 
 [build.environment]
   NODE_VERSION = "22"
