@@ -12,14 +12,22 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1197.0",
     "@aws-sdk/s3-request-presigner": "^3.1197.0",
+    "@neondatabase/serverless": "^1.2.2",
+    "@popshorts/core": "workspace:*",
+    "@popshorts/db": "workspace:*",
+    "@popshorts/pipeline": "workspace:*",
+    "@popshorts/providers": "workspace:*",
+    "@popshorts/storage": "workspace:*",
     "@popshorts/video": "workspace:*",
     "@remotion/bundler": "4.0.551",
     "@remotion/google-fonts": "4.0.551",
     "@remotion/renderer": "4.0.551",
     "@trigger.dev/sdk": "4.9.10",
+    "drizzle-orm": "^0.45.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "remotion": "4.0.551"
+    "remotion": "4.0.551",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@trigger.dev/build": "4.9.10",

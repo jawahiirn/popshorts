@@ -16,6 +16,11 @@ function fixture(content: string) {
 afterEach(() => dirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })));
 
 describe("secret scan", () => {
+  it("ignores code that only mentions a key header", () => {
+    const { hits } = scan([fixture('if (k.indexOf("-----BEGIN ' + 'PRIVATE KEY-----") !== 0) throw 1')]);
+    expect(hits).toEqual([]);
+  });
+
   it("passes ordinary built code", () => {
     const { hits, files } = scan([fixture('const a="hello";console.log(process.env.NODE_ENV)')]);
     expect(files).toBe(1);
@@ -26,7 +31,7 @@ describe("secret scan", () => {
   it.each([
     ["database URL", "postgres" + "ql://user:hunter2pw@host.example/db"],
     ["AWS key", "AK" + "IA" + "ABCDEFGHIJKLMNOP"],
-    ["private key", "-----BEGIN " + "PRIVATE KEY-----"],
+    ["private key", "-----BEGIN " + "PRIVATE KEY-----\\n" + "A".repeat(60)],
     ["secret assignment", 'BETTER_AUTH_SECRET="' + "x".repeat(24) + '"'],
     ["Trigger key", "tr_" + "prod_" + "a".repeat(24)],
   ])("finds a %s", (_name, value) => {

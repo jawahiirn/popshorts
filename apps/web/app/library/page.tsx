@@ -1,4 +1,5 @@
 import { listVideos } from "@popshorts/db";
+import { FirstVisitScreen } from "@popshorts/ui";
 import { LibraryClient } from "../../components/LibraryClient";
 import { SignOutButton } from "../../components/SignInClient";
 import { getDb } from "../../lib/db";
@@ -13,8 +14,12 @@ export default async function Page() {
   const rows = await listVideos(getDb(), user.id);
   return (
     <>
-      <LibraryClient initial={rows.map(libraryView)} />
-      <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 pb-10 sm:px-8">
+      {rows.length === 0 ? (
+        <FirstVisitScreen createHref="/" freeCredits={0} costCredits={1} note="Free while PopShorts is being tested." />
+      ) : (
+        <LibraryClient initial={rows.map(libraryView)} />
+      )}
+      <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-6 sm:px-8">
         <p className="text-sm text-soft">Signed in as {user.name}</p>
         <SignOutButton />
       </div>

@@ -6,7 +6,8 @@ import { pathToFileURL } from "node:url";
 
 export const patterns = [
   ["database URL with password", /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^\s:@/"']+:[^\s@/"']+@/],
-  ["private key block", /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/],
+  // The header followed by key material, not a library that merely mentions the header.
+  ["private key block", /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----(?:\\r|\\n|\s)*[A-Za-z0-9+/]{40,}/],
   ["AWS access key id", /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/],
   ["Google API key", /\bAIza[0-9A-Za-z_-]{35}\b/],
   ["GitHub token", /\bgh[pousr]_[A-Za-z0-9]{36,}\b/],

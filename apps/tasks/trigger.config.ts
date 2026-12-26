@@ -14,7 +14,7 @@ export default defineConfig({
   },
   build: {
     // Remotion's bundler and renderer use native binaries and webpack, so they are installed, not inlined.
-    external: ["remotion", "react", "react-dom", "@remotion/bundler", "@remotion/renderer", "@remotion/google-fonts", "esbuild"],
+    external: ["remotion", "react", "react-dom", "@remotion/bundler", "@remotion/renderer", "@remotion/google-fonts", "esbuild", "ws", "@neondatabase/serverless"],
     extensions: [
       // Chrome Headless Shell needs these system libraries (see remotion.dev/docs/miscellaneous/linux-dependencies).
       aptGet({

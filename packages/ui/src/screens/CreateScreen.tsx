@@ -12,8 +12,11 @@ const sceneCount = { 15: 3, 30: 5, 60: 8 } as const;
 const blank = "rounded-block bg-accent px-2 font-bold text-ink [font:inherit] min-h-11";
 
 /** The create form, written as one sentence. Picking the kind of story recolours the stage. */
-export function CreateScreen({ costCredits, initial, onCreate }: {
+export function CreateScreen({ costCredits, costLabel, busy, initial, onCreate }: {
   costCredits: number;
+  /** Replaces "N credits" in the button, for example "free while testing". */
+  costLabel?: string;
+  busy?: boolean;
   initial?: Partial<CreateInput>;
   onCreate: (input: CreateInput) => void;
 }) {
@@ -66,8 +69,8 @@ export function CreateScreen({ costCredits, initial, onCreate }: {
           <p id="topic-help">
             {empty ? "Say what it is about first." : `${sceneCount[seconds]} scenes, narrated and captioned`}
           </p>
-          <Button type="submit" tone="accent" disabled={empty} className="min-h-14 text-lg disabled:opacity-60">
-            Make video, {costCredits} credits
+          <Button type="submit" tone="accent" disabled={empty || busy} className="min-h-14 text-lg disabled:opacity-60">
+            {busy ? "Starting" : `Make video, ${costLabel ?? `${costCredits} credits`}`}
           </Button>
         </div>
       </form>

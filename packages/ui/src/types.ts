@@ -33,8 +33,11 @@ export interface StepSummaryView {
 }
 
 export interface FailureView {
+  /** The scene that failed, or 0 when the failure is not in one scene (script, render). */
   sceneIndex: number;
-  /** What failed and why, in plain words. */
+  /** A short heading, such as "Scene 4 would not draw". */
+  title: string;
+  /** What failed, what was kept, what it cost and what to press, in plain words. */
   message: string;
 }
 
@@ -47,6 +50,10 @@ export interface VideoView {
   status: VideoStatus;
   /** For example "today" or "22 December". */
   createdLabel: string;
+  /** Picture for the library and the player poster, when the video has one. */
+  thumbnailUrl?: string;
+  /** Address of the finished MP4, when ready. */
+  videoUrl?: string;
   scenes: SceneView[];
   steps: StepSummaryView[];
   failure?: FailureView;
