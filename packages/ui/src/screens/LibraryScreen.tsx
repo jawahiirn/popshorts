@@ -33,12 +33,15 @@ export function LibraryScreen({ videos, hrefFor, onDelete, createHref }: {
               <li key={v.id}>
                 <article>
                   <div className="aspect-[4/5] overflow-hidden rounded-block border-3 border-ink">
-                    {v.status === "ready" && lead?.sample ? (
+                    {v.status === "ready" && v.thumbnailUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- plain img keeps the package free of next/image
+                      <img src={v.thumbnailUrl} alt="" className="h-full w-full object-cover" />
+                    ) : v.status === "ready" && lead?.sample ? (
                       <SampleFrame art={lead.sample} style={v.style} />
                     ) : (
                       <div className={`flex h-full flex-col justify-center p-3 ${failed ? "bg-danger text-paper" : "bg-accent text-ink"}`}>
                         <p className="text-xl font-extrabold [font-stretch:80%]">{failed ? "Failed" : "Drawing"}</p>
-                        {failed && v.failure ? <p className="mt-1 text-sm">Scene {v.failure.sceneIndex}. No credits taken.</p> : null}
+                        {failed && v.failure ? <p className="mt-1 text-sm">{v.failure.title}.</p> : null}
                       </div>
                     )}
                   </div>
