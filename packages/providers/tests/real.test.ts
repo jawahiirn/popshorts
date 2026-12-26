@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { ProviderError, chooseProviders, classifyStatus, geminiScript, geminiVoice, missingKeys, pcmToWav, realProviders, replicateImage } from "../src";
+import { ProviderError, chooseProviders, classifyStatus, missingKeys, openaiImage, openaiScript, openaiVoice, pcmToWav, realProviders } from "../src";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-const text = (parts: unknown) => ({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(parts) }] } }] });
+const chat = (content: unknown) => ({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(content) } }] });
 const input = { topic: "a cat", kind: "comedy", style: "comic", seconds: 15, scenes: 2, wordsPerScene: 15 };
+const two = { title: "Cat", scenes: [{ line: "A cat sat.", imagePrompt: "a cat" }, { line: "It left.", imagePrompt: "an empty mat" }] };
 
 describe("error classes by HTTP status", () => {
   it("sorts statuses", () => {
@@ -15,51 +16,64 @@ describe("error classes by HTTP status", () => {
   });
 });
 
-describe("gemini script", () => {
-  it("sends the key in a header, never the URL, and parses the answer", async () => {
-    const f = vi.fn(async () => json(text({ title: "Cat", scenes: [{ line: "A cat sat.", imagePrompt: "a cat" }, { line: "It left.", imagePrompt: "an empty mat" }] })));
-    const out = await geminiScript(f as never, "SECRET", "m").write(input);
+describe("openai script", () => {
+  it("sends the key as a bearer header, asks for a strict JSON schema and parses the answer", async () => {
+    const f = vi.fn(async () => json(chat(two)));
+    const out = await openaiScript(f as never, "SECRET", "gpt-5-mini").write(input);
     expect(out.scenes).toHaveLength(2);
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api.openai.com/v1/chat/completions");
     expect(url).not.toContain("SECRET");
-    expect((init.headers as Record<string, string>)["x-goog-api-key"]).toBe("SECRET");
-    expect(JSON.parse(init.body as string).generationConfig.responseMimeType).toBe("application/json");
+    expect((init.headers as Record<string, string>).authorization).toBe("Bearer SECRET");
+    const body = JSON.parse(init.body as string);
+    expect(body.model).toBe("gpt-5-mini");
+    expect(body.response_format.type).toBe("json_schema");
+    expect(body.response_format.json_schema.strict).toBe(true);
+    expect(body.messages[0].content).toContain("Exactly 2 scenes");
   });
-  it("calls a malformed answer bad_output so the pipeline retries it with the error", async () => {
-    const f = async () => json({ candidates: [{ content: { parts: [{ text: "not json" }] } }] });
-    await expect(geminiScript(f as never, "k", "m").write(input)).rejects.toMatchObject({ errorClass: "bad_output" });
+  it("calls a malformed answer bad_output so the pipeline retries it", async () => {
+    const f = async () => json({ choices: [{ message: { content: "not json" } }] });
+    await expect(openaiScript(f as never, "k", "m").write(input)).rejects.toMatchObject({ errorClass: "bad_output" });
+    const wrong = async () => json(chat({ title: "x", scenes: [{ line: 1 }] }));
+    await expect(openaiScript(wrong as never, "k", "m").write(input)).rejects.toMatchObject({ errorClass: "bad_output" });
   });
-  it("calls a blocked prompt rejected", async () => {
-    const f = async () => json({ promptFeedback: { blockReason: "SAFETY" } });
-    await expect(geminiScript(f as never, "k", "m").write(input)).rejects.toMatchObject({ errorClass: "rejected" });
+  it("calls a refusal or content filter rejected", async () => {
+    const refusal = async () => json({ choices: [{ message: { content: null, refusal: "I can't help with that" } }] });
+    await expect(openaiScript(refusal as never, "k", "m").write(input)).rejects.toMatchObject({ errorClass: "rejected" });
+    const filtered = async () => json({ choices: [{ finish_reason: "content_filter", message: { content: "" } }] });
+    await expect(openaiScript(filtered as never, "k", "m").write(input)).rejects.toMatchObject({ errorClass: "rejected" });
   });
   it("maps a retired model (404) to config and rate limits to retryable, without leaking the key", async () => {
-    await expect(geminiScript((async () => json({ error: "gone" }, 404)) as never, "SECRET", "m").write(input)).rejects.toMatchObject({ errorClass: "config" });
-    const err = await geminiScript((async () => json({ error: "slow" }, 429)) as never, "SECRET", "m").write(input).catch((e) => e as ProviderError);
+    await expect(openaiScript((async () => json({ error: "gone" }, 404)) as never, "SECRET", "m").write(input)).rejects.toMatchObject({ errorClass: "config" });
+    const err = await openaiScript((async () => json({ error: "slow" }, 429)) as never, "SECRET", "m").write(input).catch((e) => e as ProviderError);
     expect(err.errorClass).toBe("retryable");
     expect(err.message).not.toContain("SECRET");
   });
-  it("calls a network failure retryable", async () => {
-    const f = async () => {
+  it("calls a network failure retryable and a spend limit budget", async () => {
+    const down = async () => {
       throw new TypeError("fetch failed");
     };
-    await expect(geminiScript(f as never, "k", "m").write(input)).rejects.toMatchObject({ errorClass: "retryable" });
+    await expect(openaiScript(down as never, "k", "m").write(input)).rejects.toMatchObject({ errorClass: "retryable" });
+    const quota = async () => json({ error: { code: "insufficient_quota" } }, 402);
+    await expect(openaiScript(quota as never, "k", "m").write(input)).rejects.toMatchObject({ errorClass: "budget" });
   });
 });
 
-describe("gemini voice", () => {
-  const pcm = (seconds: number, rate = 24000) => Buffer.alloc(seconds * rate * 2, 1).toString("base64");
-  it("wraps raw PCM in a WAV and measures its length", async () => {
-    const f = async () => json({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "audio/L16;codec=pcm;rate=24000", data: pcm(2) } }] } }] });
-    const out = await geminiVoice(f as never, "k", "m", "Kore").speak({ text: "hi" });
+describe("openai voice", () => {
+  const pcm = (seconds: number) => new Uint8Array(seconds * 24000 * 2).fill(1);
+  it("asks for raw PCM, wraps it in a WAV and measures its length", async () => {
+    const f = vi.fn(async () => new Response(pcm(2)));
+    const out = await openaiVoice(f as never, "k", "gpt-4o-mini-tts", "coral").speak({ text: "hi there" });
     expect(out.mime).toBe("audio/wav");
     expect(out.seconds).toBeCloseTo(2, 3);
     expect(new TextDecoder().decode(out.audio.slice(0, 4))).toBe("RIFF");
     expect(out.audio.length).toBe(44 + 2 * 24000 * 2);
+    const body = JSON.parse((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    expect(body).toMatchObject({ model: "gpt-4o-mini-tts", voice: "coral", input: "hi there", response_format: "pcm" });
   });
   it("rejects empty audio as bad_output", async () => {
-    const f = async () => json({ candidates: [{ content: { parts: [{ text: "oops" }] } }] });
-    await expect(geminiVoice(f as never, "k", "m", "Kore").speak({ text: "hi" })).rejects.toMatchObject({ errorClass: "bad_output" });
+    const f = async () => new Response(new Uint8Array(10));
+    await expect(openaiVoice(f as never, "k", "m", "coral").speak({ text: "hi" })).rejects.toMatchObject({ errorClass: "bad_output" });
   });
   it("builds a valid header", () => {
     const w = pcmToWav(new Uint8Array(10), 8000);
@@ -67,53 +81,47 @@ describe("gemini voice", () => {
   });
 });
 
-describe("replicate image", () => {
-  const png = new Uint8Array(2000).fill(7);
-  const imageResponse = () => new Response(png, { headers: { "content-type": "image/png" } });
-  it("returns the picture when the prediction is ready at once", async () => {
-    const f = vi.fn(async (url: string) => (url.includes("/predictions") ? json({ status: "succeeded", output: ["https://cdn/x.png"] }) : imageResponse()));
-    const out = await replicateImage(f as never, "T", "black-forest-labs/flux-schnell").draw({ prompt: "a cat", line: "l", style: "Comic" });
+describe("openai image", () => {
+  const png = Buffer.from(new Uint8Array(2000).fill(7)).toString("base64");
+  it("asks for a tall low-quality picture in the chosen style and decodes the answer", async () => {
+    const f = vi.fn(async () => json({ data: [{ b64_json: png }] }));
+    const out = await openaiImage(f as never, "k", "gpt-image-1-mini").draw({ prompt: "a cat", line: "l", style: "Comic" });
     expect(out.mime).toBe("image/png");
     expect(out.bytes.length).toBe(2000);
-    const body = JSON.parse((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
-    expect(body.input.aspect_ratio).toBe("9:16");
-    expect(body.input.prompt).toContain("comic book");
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api.openai.com/v1/images/generations");
+    const body = JSON.parse(init.body as string);
+    expect(body).toMatchObject({ model: "gpt-image-1-mini", size: "1024x1536", quality: "low", n: 1 });
+    expect(body.prompt).toContain("comic book");
   });
-  it("polls until done", async () => {
-    let polls = 0;
-    const f = async (url: string) => {
-      if (url.endsWith("/predictions")) return json({ status: "starting", urls: { get: "https://api.replicate.com/v1/predictions/1" } });
-      if (url.includes("/predictions/1")) return json(++polls < 2 ? { status: "processing", urls: { get: url } } : { status: "succeeded", output: ["https://cdn/x.png"] });
-      return imageResponse();
-    };
-    const out = await replicateImage(f as never, "T", "m", { pollMs: 1 }).draw({ prompt: "p", line: "l", style: "comic" });
-    expect(out.bytes.length).toBe(2000);
-    expect(polls).toBe(2);
+  it("calls a moderation block rejected, so the user can edit the wording", async () => {
+    const f = async () => json({ error: { code: "moderation_blocked", message: "Your request was rejected by the safety system." } }, 400);
+    await expect(openaiImage(f as never, "k", "m").draw({ prompt: "p", line: "l", style: "x" })).rejects.toMatchObject({ errorClass: "rejected" });
   });
-  it("calls a filtered picture rejected and other failures retryable", async () => {
-    const rejected = async () => json({ status: "failed", error: "NSFW content detected" });
-    await expect(replicateImage(rejected as never, "T", "m").draw({ prompt: "p", line: "l", style: "x" })).rejects.toMatchObject({ errorClass: "rejected" });
-    const other = async () => json({ status: "failed", error: "out of memory" });
-    await expect(replicateImage(other as never, "T", "m").draw({ prompt: "p", line: "l", style: "x" })).rejects.toMatchObject({ errorClass: "retryable" });
-  });
-  it("calls a bad token config", async () => {
-    const f = async () => json({ detail: "unauthenticated" }, 401);
-    await expect(replicateImage(f as never, "T", "m").draw({ prompt: "p", line: "l", style: "x" })).rejects.toMatchObject({ errorClass: "config" });
+  it("calls other 400s config, a bad key config, and an empty answer bad_output", async () => {
+    await expect(openaiImage((async () => json({ error: { message: "Unknown parameter" } }, 400)) as never, "k", "m").draw({ prompt: "p", line: "l", style: "x" })).rejects.toMatchObject({ errorClass: "config" });
+    await expect(openaiImage((async () => json({}, 401)) as never, "k", "m").draw({ prompt: "p", line: "l", style: "x" })).rejects.toMatchObject({ errorClass: "config" });
+    await expect(openaiImage((async () => json({ data: [] })) as never, "k", "m").draw({ prompt: "p", line: "l", style: "x" })).rejects.toMatchObject({ errorClass: "bad_output" });
   });
 });
 
 describe("choosing providers", () => {
-  const keys = { GEMINI_API_KEY: "a", REPLICATE_API_TOKEN: "b" };
-  it("lists missing keys", () => {
-    expect(missingKeys({})).toEqual(["GEMINI_API_KEY", "REPLICATE_API_TOKEN"]);
-    expect(missingKeys(keys)).toEqual([]);
-    expect(() => realProviders({ GEMINI_API_KEY: "a" })).toThrow(/REPLICATE_API_TOKEN/);
+  const key = { OPENAI_API_KEY: "a" };
+  it("lists the missing key", () => {
+    expect(missingKeys({})).toEqual(["OPENAI_API_KEY"]);
+    expect(missingKeys(key)).toEqual([]);
+    expect(() => realProviders({})).toThrow(/OPENAI_API_KEY/);
   });
-  it("uses real providers only for a listed owner with both keys", () => {
-    const env = { ...keys, REAL_PROVIDER_EMAILS: "Owner@x.com, other@x.com" };
-    expect(chooseProviders(env, "owner@x.com").script.provider).toBe("google");
+  it("uses the default models, and lets environment variables override them", () => {
+    const p = realProviders(key);
+    expect([p.script.model, p.voice.model, p.image.model]).toEqual(["gpt-5-mini", "gpt-4o-mini-tts", "gpt-image-1-mini"]);
+    expect(realProviders({ ...key, OPENAI_IMAGE_MODEL: "gpt-image-1.5" }).image.model).toBe("gpt-image-1.5");
+  });
+  it("uses real providers only for a listed owner with the key", () => {
+    const env = { ...key, REAL_PROVIDER_EMAILS: "Owner@x.com, other@x.com" };
+    expect(chooseProviders(env, "owner@x.com").script.provider).toBe("openai");
     expect(chooseProviders(env, "stranger@x.com").script.provider).toBe("fake");
     expect(chooseProviders({ REAL_PROVIDER_EMAILS: "owner@x.com" }, "owner@x.com").script.provider).toBe("fake");
-    expect(chooseProviders(keys, "owner@x.com").script.provider).toBe("fake");
+    expect(chooseProviders(key, "owner@x.com").script.provider).toBe("fake");
   });
 });
