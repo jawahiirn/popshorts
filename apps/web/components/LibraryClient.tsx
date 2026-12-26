@@ -1,26 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 import { LibraryScreen } from "@popshorts/ui";
 import type { VideoView } from "@popshorts/ui";
-import { libraryVideos } from "../lib/sample";
+import { deleteVideo } from "../app/actions";
 
 function hrefFor(v: VideoView): string {
-  switch (v.status) {
-    case "ready": return "/watch";
-    case "making": return "/making";
-    case "failed": return "/failed";
-  }
+  return `/videos/${v.id}`;
 }
 
-export function LibraryClient() {
-  const [videos, setVideos] = useState(libraryVideos);
+export function LibraryClient({ initial }: { initial: VideoView[] }) {
+  const router = useRouter();
+  const [videos, setVideos] = useState(initial);
+  const [, start] = useTransition();
   return (
     <LibraryScreen
       videos={videos}
       hrefFor={hrefFor}
       createHref="/"
-      onDelete={(id) => setVideos((all) => all.filter((v) => v.id !== id))}
+      onDelete={(id) => {
+        setVideos((all) => all.filter((v) => v.id !== id));
+        start(async () => {
+          await deleteVideo(id);
+          router.refresh();
+        });
+      }}
     />
   );
 }
