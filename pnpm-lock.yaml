@@ -13,7 +13,7 @@ importers:
         version: 10.17.0(jiti@2.7.0)
       eslint-config-next:
         specifier: ^16.5.3
-        version: 16.5.3(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
+        version: 16.5.3(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -26,6 +26,24 @@ importers:
       '@aws-sdk/s3-request-presigner':
         specifier: ^3.1197.0
         version: 3.1197.0
+      '@neondatabase/serverless':
+        specifier: ^1.2.2
+        version: 1.2.2
+      '@popshorts/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@popshorts/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@popshorts/pipeline':
+        specifier: workspace:*
+        version: link:../../packages/pipeline
+      '@popshorts/providers':
+        specifier: workspace:*
+        version: link:../../packages/providers
+      '@popshorts/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
       '@popshorts/video':
         specifier: workspace:*
         version: link:../../packages/video
@@ -41,6 +59,9 @@ importers:
       '@trigger.dev/sdk':
         specifier: 4.9.10
         version: 4.9.10(react@19.3.1)(zod@4.6.7)
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@opentelemetry/api@1.9.1)(kysely@0.29.10)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -50,6 +71,9 @@ importers:
       remotion:
         specifier: 4.0.551
         version: 4.0.551(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      ws:
+        specifier: ^8.23.4
+        version: 8.23.4
     devDependencies:
       '@trigger.dev/build':
         specifier: 4.9.10
@@ -75,6 +99,12 @@ importers:
       '@popshorts/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@popshorts/pipeline':
+        specifier: workspace:*
+        version: link:../../packages/pipeline
+      '@popshorts/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
       '@popshorts/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -84,6 +114,9 @@ importers:
       '@remotion/player':
         specifier: 4.0.551
         version: 4.0.551(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@trigger.dev/sdk':
+        specifier: 4.9.10
+        version: 4.9.10(react@19.3.1)(zod@4.6.7)
       better-auth:
         specifier: ^1.7.32
         version: 1.7.32(@opentelemetry/api@1.9.1)(@types/react@19.3.4)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@opentelemetry/api@1.9.1)(kysely@0.29.10))(next@16.5.3(@babel/core@7.29.21)(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)))
@@ -188,6 +221,69 @@ importers:
       drizzle-kit:
         specifier: ^0.31.11
         version: 0.31.11
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16))
+
+  packages/pipeline:
+    dependencies:
+      '@popshorts/core':
+        specifier: workspace:*
+        version: link:../core
+      '@popshorts/db':
+        specifier: workspace:*
+        version: link:../db
+      '@popshorts/providers':
+        specifier: workspace:*
+        version: link:../providers
+      '@popshorts/storage':
+        specifier: workspace:*
+        version: link:../storage
+      drizzle-orm:
+        specifier: ^0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@opentelemetry/api@1.9.1)(kysely@0.29.10)
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16))
+
+  packages/providers:
+    dependencies:
+      '@popshorts/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16))
+
+  packages/storage:
+    dependencies:
+      '@aws-sdk/client-s3':
+        specifier: ^3.1197.0
+        version: 3.1197.0
+      '@aws-sdk/s3-request-presigner':
+        specifier: ^3.1197.0
+        version: 3.1197.0
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -8243,30 +8339,8 @@ snapshots:
       '@next/eslint-plugin-next': 16.5.3(eslint@10.17.0(jiti@2.7.0))
       eslint: 10.17.0(jiti@2.7.0)
       eslint-import-resolver-node: 0.3.10
-      eslint-import-resolver-typescript: 3.10.1(eslint-plugin-import@2.32.0)(eslint@10.17.0(jiti@2.7.0))
-      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1)(eslint@10.17.0(jiti@2.7.0))
-      eslint-plugin-jsx-a11y: 6.10.2(eslint@10.17.0(jiti@2.7.0))
-      eslint-plugin-react: 7.37.5(eslint@10.17.0(jiti@2.7.0))
-      eslint-plugin-react-hooks: 7.1.1(eslint@10.17.0(jiti@2.7.0))
-      globals: 16.4.0
-      typescript-eslint: 8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
-    optionalDependencies:
-      typescript: 6.0.3
-    transitivePeerDependencies:
-      - '@typescript-eslint/parser'
-      - '@typescript/native'
-      - eslint-import-resolver-webpack
-      - eslint-plugin-import-x
-      - supports-color
-      - tsrs
-
-  eslint-config-next@16.5.3(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3):
-    dependencies:
-      '@next/eslint-plugin-next': 16.5.3(eslint@10.17.0(jiti@2.7.0))
-      eslint: 10.17.0(jiti@2.7.0)
-      eslint-import-resolver-node: 0.3.10
-      eslint-import-resolver-typescript: 3.10.1(eslint-plugin-import@2.32.0)(eslint@10.17.0(jiti@2.7.0))
-      eslint-plugin-import: 2.32.0(eslint-import-resolver-typescript@3.10.1)(eslint@10.17.0(jiti@2.7.0))
+      eslint-import-resolver-typescript: 3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))
+      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-jsx-a11y: 6.10.2(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-react: 7.37.5(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-react-hooks: 7.1.1(eslint@10.17.0(jiti@2.7.0))
@@ -8290,7 +8364,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0)(eslint@10.17.0(jiti@2.7.0)):
+  eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0)):
     dependencies:
       '@nolyfill/is-core-module': 1.0.39
       debug: 4.4.3(supports-color@10.2.2)
@@ -8301,22 +8375,22 @@ snapshots:
       tinyglobby: 0.2.17
       unrs-resolver: 1.13.0
     optionalDependencies:
-      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1)(eslint@10.17.0(jiti@2.7.0))
+      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))
     transitivePeerDependencies:
       - supports-color
 
-  eslint-module-utils@2.14.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint-import-resolver-node@0.3.10)(eslint-import-resolver-typescript@3.10.1)(eslint@10.17.0(jiti@2.7.0)):
+  eslint-module-utils@2.14.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint-import-resolver-node@0.3.10)(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0)):
     dependencies:
       debug: 3.2.7
     optionalDependencies:
       '@typescript-eslint/parser': 8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
       eslint: 10.17.0(jiti@2.7.0)
       eslint-import-resolver-node: 0.3.10
-      eslint-import-resolver-typescript: 3.10.1(eslint-plugin-import@2.32.0)(eslint@10.17.0(jiti@2.7.0))
+      eslint-import-resolver-typescript: 3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))
     transitivePeerDependencies:
       - supports-color
 
-  eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1)(eslint@10.17.0(jiti@2.7.0)):
+  eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0)):
     dependencies:
       '@rtsao/scc': 1.1.0
       array-includes: 3.2.1
@@ -8327,7 +8401,7 @@ snapshots:
       doctrine: 2.1.0
       eslint: 10.17.0(jiti@2.7.0)
       eslint-import-resolver-node: 0.3.10
-      eslint-module-utils: 2.14.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint-import-resolver-node@0.3.10)(eslint-import-resolver-typescript@3.10.1)(eslint@10.17.0(jiti@2.7.0))
+      eslint-module-utils: 2.14.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint-import-resolver-node@0.3.10)(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))
       hasown: 2.0.4
       is-core-module: 2.19.0
       is-glob: 4.0.3
@@ -8340,33 +8414,6 @@ snapshots:
       tsconfig-paths: 3.15.0
     optionalDependencies:
       '@typescript-eslint/parser': 8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
-    transitivePeerDependencies:
-      - eslint-import-resolver-typescript
-      - eslint-import-resolver-webpack
-      - supports-color
-
-  eslint-plugin-import@2.32.0(eslint-import-resolver-typescript@3.10.1)(eslint@10.17.0(jiti@2.7.0)):
-    dependencies:
-      '@rtsao/scc': 1.1.0
-      array-includes: 3.2.1
-      array.prototype.findlastindex: 1.2.6
-      array.prototype.flat: 1.3.3
-      array.prototype.flatmap: 1.3.3
-      debug: 3.2.7
-      doctrine: 2.1.0
-      eslint: 10.17.0(jiti@2.7.0)
-      eslint-import-resolver-node: 0.3.10
-      eslint-module-utils: 2.14.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint-import-resolver-node@0.3.10)(eslint-import-resolver-typescript@3.10.1)(eslint@10.17.0(jiti@2.7.0))
-      hasown: 2.0.4
-      is-core-module: 2.19.0
-      is-glob: 4.0.3
-      minimatch: 3.1.5
-      object.fromentries: 2.0.8
-      object.groupby: 1.0.3
-      object.values: 1.2.1
-      semver: 6.3.2
-      string.prototype.trimend: 1.0.10
-      tsconfig-paths: 3.15.0
     transitivePeerDependencies:
       - eslint-import-resolver-typescript
       - eslint-import-resolver-webpack

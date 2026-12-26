@@ -67,6 +67,7 @@ export const failedVideo: VideoView = {
   steps: makingSteps.map((s) => (s.kind === "image" ? { ...s, status: "failed" as const, detail: "scene 4 failed" } : s)),
   failure: {
     sceneIndex: 4,
+    title: "Scene 4 would not draw",
     message:
       "The image service\u2019s safety filter turned down the wording of scene 4. The other scenes are saved and no credits were taken. Change the wording below, then press Retry scene 4.",
   },

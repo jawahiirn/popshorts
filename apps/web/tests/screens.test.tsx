@@ -6,7 +6,7 @@ import {
   AppShell, CreateScreen, FailedScreen, FirstVisitScreen, LibraryScreen, MakingScreen, Panel, WatchScreen,
 } from "@popshorts/ui";
 import type { SceneView, StepStatus } from "@popshorts/ui";
-import { failedVideo, libraryVideos, makingVideo, readyVideo } from "../lib/sample";
+import { failedVideo, libraryVideos, makingVideo, readyVideo } from "./sample";
 
 afterEach(cleanup);
 

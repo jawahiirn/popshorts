@@ -3,17 +3,21 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { AppShell } from "@popshorts/ui";
-import { credits, nav, sampleBanner } from "../lib/sample";
 
-// Screens still on sample data; the banner says so.
-const samplePaths = ["/", "/making", "/failed", "/watch", "/welcome"];
+const nav = [
+  { label: "New story", href: "/" },
+  { label: "Shelf", href: "/library" },
+];
+
+// Real providers are not connected yet, so every picture and voice is a placeholder.
+const banner = "Test mode. Pictures are placeholders and voices are silent until real providers are connected.";
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const items = nav.map((n) => ({ ...n, current: n.href === "/" ? path === "/" : path.startsWith(n.href) }));
-  const sample = samplePaths.includes(path);
+  const signedOutPage = path.startsWith("/sign-in");
   return (
-    <AppShell nav={items} credits={sample ? credits : ""} banner={sample ? sampleBanner : undefined}>
+    <AppShell nav={signedOutPage ? [] : items} credits="" banner={banner}>
       {children}
     </AppShell>
   );

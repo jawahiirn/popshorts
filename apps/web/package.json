@@ -13,9 +13,12 @@
   "dependencies": {
     "@popshorts/core": "workspace:*",
     "@popshorts/db": "workspace:*",
+    "@popshorts/pipeline": "workspace:*",
+    "@popshorts/storage": "workspace:*",
     "@popshorts/ui": "workspace:*",
     "@popshorts/video": "workspace:*",
     "@remotion/player": "4.0.551",
+    "@trigger.dev/sdk": "4.9.10",
     "better-auth": "^1.7.32",
     "drizzle-orm": "^0.45.4",
     "next": "^16.5.3",

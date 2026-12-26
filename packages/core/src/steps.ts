@@ -63,7 +63,7 @@ export function dependencies(step: StepRef, sceneCount: number): StepRef[] {
 }
 
 /** Steps that can start now: not finished, and every dependency has succeeded. */
-export function runnable(steps: StepState[], sceneCount: number): StepState[] {
+export function runnable<T extends StepState>(steps: T[], sceneCount: number): T[] {
   const status = new Map(steps.map((s) => [key(s), s.status]));
   return steps.filter(
     (s) =>
