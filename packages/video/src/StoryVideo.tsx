@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { AbsoluteFill, Sequence, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Sequence, useCurrentFrame, useVideoConfig } from "remotion";
 import { activeWord, chunkAt, chunkWords, evenWordTimings } from "./captions";
 import type { CaptionWord } from "./captions";
 
@@ -9,6 +9,8 @@ export interface VideoScene {
   /** Real picture, or an inline SVG for sample videos. */
   imageUrl?: string;
   imageSvg?: string;
+  /** The narration for this scene, played for the scene's length. Sample videos have none. */
+  audioUrl?: string;
   /** Word timings from the captions step; sample videos spread the words evenly. */
   words?: CaptionWord[];
 }
@@ -91,6 +93,7 @@ export function StoryVideo({ scenes, fontFamily, colors = defaultCaptionColors }
         return (
           <Sequence key={i} from={starts[i]} durationInFrames={frames}>
             <AbsoluteFill>
+              {scene.audioUrl ? <Audio src={scene.audioUrl} /> : null}
               {scene.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- Remotion composition, not a Next page
                 <img src={scene.imageUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />

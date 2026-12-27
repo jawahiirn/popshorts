@@ -142,7 +142,7 @@ async function handle(deps: PipelineDeps, videoId: string, kind: StepKind, scene
       const rows = await db.select().from(scenes).where(eq(scenes.videoId, videoId)).orderBy(asc(scenes.index));
       const input: RenderScene[] = [];
       for (const s of rows) {
-        if (s.seconds == null || !s.words || !s.imageKey) throw new ProviderError("config", `Scene ${s.index} is not ready to render`);
+        if (s.seconds == null || !s.words || !s.imageKey || !s.audioKey) throw new ProviderError("config", `Scene ${s.index} is not ready to render`);
         const svg = s.imageMime === "image/svg+xml";
         input.push({
           line: s.line,
@@ -150,6 +150,7 @@ async function handle(deps: PipelineDeps, videoId: string, kind: StepKind, scene
           words: s.words,
           imageSvg: svg ? new TextDecoder().decode(await storage.get(s.imageKey)) : undefined,
           imageUrl: svg ? undefined : await storage.signedUrl(s.imageKey, 3600),
+          audioUrl: await storage.signedUrl(s.audioKey, 3600),
         });
       }
       const mp4 = await deps.renderer.render({ scenes: input });

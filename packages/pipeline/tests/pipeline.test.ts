@@ -53,6 +53,15 @@ describe("a full run", () => {
     expect(d.storage.keys()).toContain(`videos/${id}/final.mp4`);
     expect(renders).toBe(1);
   });
+  it("hands the renderer every scene's narration, so the MP4 has sound", async () => {
+    const d = deps();
+    const seen: { audioUrl?: string; seconds: number }[] = [];
+    d.renderer = { render: async ({ scenes: sc }) => (seen.push(...sc), fakeMp4) };
+    const id = await createVideo(db, "alice", input);
+    await runPipeline(d, id);
+    expect(seen).toHaveLength(3);
+    expect(seen.every((s) => typeof s.audioUrl === "string" && s.audioUrl.length > 0)).toBe(true);
+  });
   it("makes the number of scenes the length asks for", async () => {
     const id = await createVideo(db, "alice", { ...input, seconds: 60 });
     await runPipeline(deps(), id);

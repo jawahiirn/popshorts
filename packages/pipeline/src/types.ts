@@ -10,6 +10,8 @@ export interface RenderScene {
   imageSvg?: string;
   /** A link to the picture, otherwise. */
   imageUrl?: string;
+  /** A link to this scene's narration. */
+  audioUrl?: string;
   words: CaptionWord[];
 }
 
