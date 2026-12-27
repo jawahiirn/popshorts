@@ -33,7 +33,7 @@ export interface ScriptWriter extends Described {
   write(input: ScriptInput): Promise<ScriptResult>;
 }
 export interface VoiceMaker extends Described {
-  speak(input: { text: string }): Promise<{ audio: Uint8Array; mime: string; seconds: number }>;
+  speak(input: { text: string }): Promise<{ audio: Uint8Array; mime: string; seconds: number; /** Real word timings, when the voice service gives them. */ words?: CaptionWord[] }>;
 }
 export interface ImageMaker extends Described {
   draw(input: { prompt: string; line: string; style: string }): Promise<{ bytes: Uint8Array; mime: string }>;

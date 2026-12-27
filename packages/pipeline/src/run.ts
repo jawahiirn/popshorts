@@ -119,7 +119,8 @@ async function handle(deps: PipelineDeps, videoId: string, kind: StepKind, scene
       const out = await providers.voice.speak({ text: s.line });
       const key = `videos/${videoId}/scene-${s.index}.wav`;
       await storage.put(key, out.audio, out.mime);
-      await db.update(scenes).set({ audioKey: key, seconds: out.seconds }).where(eq(scenes.id, s.id));
+      const words = out.words?.length ? out.words : null; // real timings replace any earlier even ones
+      await db.update(scenes).set({ audioKey: key, seconds: out.seconds, words }).where(eq(scenes.id, s.id));
       return providers.voice;
     }
     case "image": {
@@ -134,6 +135,7 @@ async function handle(deps: PipelineDeps, videoId: string, kind: StepKind, scene
     case "captions": {
       const s = await sceneRow();
       if (s.seconds == null) throw new ProviderError("config", "Captions need the voice first");
+      if (s.words?.length) return providers.voice; // the voice already gave word timings
       const words = await providers.captions.words({ text: s.line, seconds: s.seconds });
       await db.update(scenes).set({ words }).where(eq(scenes.id, s.id));
       return providers.captions;

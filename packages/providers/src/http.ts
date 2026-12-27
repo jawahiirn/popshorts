@@ -24,6 +24,10 @@ export async function send(f: Fetch, provider: string, url: string, init: Reques
   if (res.status === 400 && /moderation_blocked|content_policy|safety system/i.test(body)) {
     throw new ProviderError("rejected", "The safety filter turned down this request", provider);
   }
+  // Out of credit or characters: waiting does not help, so say so plainly.
+  if (/quota_exceeded|insufficient_quota|exceeded your current quota/i.test(body)) {
+    throw new ProviderError("budget", `${provider} is out of credit`, provider);
+  }
   throw new ProviderError(classifyStatus(res.status), `${provider} answered ${res.status}: ${body}`, provider);
 }
 

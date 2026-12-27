@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ProviderError, chooseProviders, classifyStatus, missingKeys, openaiImage, openaiScript, openaiVoice, pcmToWav, realProviders } from "../src";
+import { ProviderError, chooseProviders, classifyStatus, elevenlabsVoice, missingKeys, openaiImage, openaiScript, openaiVoice, pcmToWav, realProviders, wordsFromAlignment } from "../src";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const chat = (content: unknown) => ({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(content) } }] });
@@ -114,7 +114,7 @@ describe("choosing providers", () => {
   });
   it("uses the default models, and lets environment variables override them", () => {
     const p = realProviders(key);
-    expect([p.script.model, p.voice.model, p.image.model]).toEqual(["gpt-6.1-terra", "gpt-4o-mini-tts", "gpt-image-2.6-flare"]);
+    expect([p.script.model, p.voice.model, p.image.model]).toEqual(["gpt-6-luna", "gpt-4o-mini-tts", "gpt-image-2.6-flare"]);
     expect(realProviders({ ...key, OPENAI_IMAGE_MODEL: "gpt-image-2.6-sunburst" }).image.model).toBe("gpt-image-2.6-sunburst");
   });
   it("uses real providers only for a listed owner with the key", () => {
@@ -123,5 +123,55 @@ describe("choosing providers", () => {
     expect(chooseProviders(env, "stranger@x.com").script.provider).toBe("fake");
     expect(chooseProviders({ REAL_PROVIDER_EMAILS: "owner@x.com" }, "owner@x.com").script.provider).toBe("fake");
     expect(chooseProviders(key, "owner@x.com").script.provider).toBe("fake");
+  });
+});
+
+describe("elevenlabs voice", () => {
+  const chars = [..."Hi there"];
+  const alignment = {
+    characters: chars,
+    character_start_times_seconds: chars.map((_, i) => i * 0.1),
+    character_end_times_seconds: chars.map((_, i) => i * 0.1 + 0.1),
+  };
+  const body = (seconds: number) => ({ audio_base64: Buffer.alloc(seconds * 24000 * 2, 1).toString("base64"), alignment });
+  it("asks for 24 kHz PCM with timestamps, sends the key in a header, and returns WAV plus word timings", async () => {
+    const f = vi.fn(async () => json(body(2)));
+    const out = await elevenlabsVoice(f as never, "SECRET", "eleven_multilingual_v2", "voice1").speak({ text: "Hi there" });
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api.elevenlabs.io/v1/text-to-speech/voice1/with-timestamps?output_format=pcm_24000");
+    expect(url).not.toContain("SECRET");
+    expect((init.headers as Record<string, string>)["xi-api-key"]).toBe("SECRET");
+    expect(JSON.parse(init.body as string)).toEqual({ text: "Hi there", model_id: "eleven_multilingual_v2" });
+    expect(out.seconds).toBeCloseTo(2, 3);
+    expect(out.mime).toBe("audio/wav");
+    expect(out.words?.map((w) => w.text)).toEqual(["Hi", "there"]);
+  });
+  it("turns per-character times into per-word times", () => {
+    const w = wordsFromAlignment(alignment, 10);
+    expect(w).toHaveLength(2);
+    expect(w[0]).toMatchObject({ text: "Hi", start: 0 });
+    expect(w[0].end).toBeCloseTo(0.2, 5);
+    expect(w[1].start).toBeCloseTo(0.3, 5);
+    expect(w[1].end).toBeCloseTo(0.8, 5);
+  });
+  it("clamps times to the audio length and ignores broken alignment", () => {
+    expect(wordsFromAlignment(alignment, 0.5).every((x) => x.end <= 0.5)).toBe(true);
+    expect(wordsFromAlignment(null, 1)).toEqual([]);
+    expect(wordsFromAlignment({ characters: ["a"], character_start_times_seconds: [], character_end_times_seconds: [] }, 1)).toEqual([]);
+    expect(wordsFromAlignment({ characters: ["a", "b"], character_start_times_seconds: [1, 0], character_end_times_seconds: [2, 0.5] }, 5).length).toBe(1);
+  });
+  it("still works, without words, when alignment is missing", async () => {
+    const f = async () => json({ audio_base64: body(1).audio_base64 });
+    const out = await elevenlabsVoice(f as never, "k", "m", "v").speak({ text: "x" });
+    expect(out.words).toBeUndefined();
+  });
+  it("sorts failures: bad key config, out of credit budget, empty audio bad_output", async () => {
+    await expect(elevenlabsVoice((async () => json({ detail: { status: "invalid_api_key" } }, 401)) as never, "k", "m", "v").speak({ text: "x" })).rejects.toMatchObject({ errorClass: "config" });
+    await expect(elevenlabsVoice((async () => json({ detail: { status: "quota_exceeded" } }, 401)) as never, "k", "m", "v").speak({ text: "x" })).rejects.toMatchObject({ errorClass: "budget" });
+    await expect(elevenlabsVoice((async () => json({ audio_base64: "" })) as never, "k", "m", "v").speak({ text: "x" })).rejects.toMatchObject({ errorClass: "bad_output" });
+  });
+  it("is used for the voice only when its key is set", () => {
+    expect(realProviders({ OPENAI_API_KEY: "a" }).voice.provider).toBe("openai");
+    expect(realProviders({ OPENAI_API_KEY: "a", ELEVENLABS_API_KEY: "b" }).voice.provider).toBe("elevenlabs");
   });
 });

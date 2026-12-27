@@ -62,6 +62,19 @@ describe("a full run", () => {
     expect(seen).toHaveLength(3);
     expect(seen.every((s) => typeof s.audioUrl === "string" && s.audioUrl.length > 0)).toBe(true);
   });
+  it("uses the voice's own word timings for captions when it gives them", async () => {
+    const d = deps();
+    const real = [{ text: "real", start: 0.1, end: 0.4 }];
+    d.providers = {
+      ...d.providers,
+      voice: { ...d.providers.voice, async speak(i) { return { ...(await fakeProviders().voice.speak(i)), words: real }; } },
+      captions: { provider: "fake", model: "must-not-run", async words() { throw new Error("captions provider should not be called"); } },
+    };
+    const id = await createVideo(db, "alice", input);
+    expect(await runPipeline(d, id)).toBe("ready");
+    const got = (await getVideoFor(db, "alice", id))!;
+    for (const s of got.scenes) expect(s.words).toEqual(real);
+  });
   it("makes the number of scenes the length asks for", async () => {
     const id = await createVideo(db, "alice", { ...input, seconds: 60 });
     await runPipeline(deps(), id);
