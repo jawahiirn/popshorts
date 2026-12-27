@@ -12,7 +12,7 @@ Secrets are never committed, and none is named `NEXT_PUBLIC_`. Set them in each 
 | `TRIGGER_SECRET_KEY` | yes | | yes | Trigger.dev, API keys, **Prod** secret key (`tr_prod_...`) |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | yes (to make links) | yes | | Cloudflare R2; bucket `popshorts` |
 | `OPENAI_API_KEY` | | yes | | platform.openai.com, API keys. Script, voice and pictures (phase 5). Needs prepaid credit |
-| `OPENAI_SCRIPT_MODEL`, `OPENAI_VOICE_MODEL`, `OPENAI_VOICE_NAME`, `OPENAI_IMAGE_MODEL` | | optional | | Override the defaults `gpt-5-mini`, `gpt-4o-mini-tts`, `coral`, `gpt-image-1-mini` |
+| `OPENAI_SCRIPT_MODEL`, `OPENAI_VOICE_MODEL`, `OPENAI_VOICE_NAME`, `OPENAI_IMAGE_MODEL` | | optional | | Override the defaults `gpt-6.1-terra`, `gpt-4o-mini-tts` (shuts down 2027-01-06), `coral`, `gpt-image-2.6-flare` |
 | `REAL_PROVIDER_EMAILS` | | yes | | Comma-separated sign-in emails that get real providers. Everyone else, and every run without both keys, gets placeholders |
 
 Netlify's setting: Project configuration, Environment variables. Mark every secret as a secret and limit it to Production.

@@ -16,3 +16,5 @@ dist/
 Thumbs.db
 .claude/
 next-env.d.ts
+
+.idea

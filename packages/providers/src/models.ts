@@ -5,10 +5,10 @@ import type { Providers } from "./types";
 
 /** Defaults live here, never any keys. Each can be overridden by an environment variable (architecture 5). */
 export const defaultModels = {
-  script: "gpt-5-mini",
+  script: "gpt-6.1-terra",
   voice: "gpt-4o-mini-tts",
   voiceName: "coral",
-  image: "gpt-image-1-mini",
+  image: "gpt-image-2.6-flare",
 } as const;
 
 export interface ProviderEnv {

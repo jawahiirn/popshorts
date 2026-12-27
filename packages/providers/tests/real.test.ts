@@ -19,14 +19,14 @@ describe("error classes by HTTP status", () => {
 describe("openai script", () => {
   it("sends the key as a bearer header, asks for a strict JSON schema and parses the answer", async () => {
     const f = vi.fn(async () => json(chat(two)));
-    const out = await openaiScript(f as never, "SECRET", "gpt-5-mini").write(input);
+    const out = await openaiScript(f as never, "SECRET", "gpt-6.1-terra").write(input);
     expect(out.scenes).toHaveLength(2);
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://api.openai.com/v1/chat/completions");
     expect(url).not.toContain("SECRET");
     expect((init.headers as Record<string, string>).authorization).toBe("Bearer SECRET");
     const body = JSON.parse(init.body as string);
-    expect(body.model).toBe("gpt-5-mini");
+    expect(body.model).toBe("gpt-6.1-terra");
     expect(body.response_format.type).toBe("json_schema");
     expect(body.response_format.json_schema.strict).toBe(true);
     expect(body.messages[0].content).toContain("Exactly 2 scenes");
@@ -85,13 +85,13 @@ describe("openai image", () => {
   const png = Buffer.from(new Uint8Array(2000).fill(7)).toString("base64");
   it("asks for a tall low-quality picture in the chosen style and decodes the answer", async () => {
     const f = vi.fn(async () => json({ data: [{ b64_json: png }] }));
-    const out = await openaiImage(f as never, "k", "gpt-image-1-mini").draw({ prompt: "a cat", line: "l", style: "Comic" });
+    const out = await openaiImage(f as never, "k", "gpt-image-2.6-flare").draw({ prompt: "a cat", line: "l", style: "Comic" });
     expect(out.mime).toBe("image/png");
     expect(out.bytes.length).toBe(2000);
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://api.openai.com/v1/images/generations");
     const body = JSON.parse(init.body as string);
-    expect(body).toMatchObject({ model: "gpt-image-1-mini", size: "1024x1536", quality: "low", n: 1 });
+    expect(body).toMatchObject({ model: "gpt-image-2.6-flare", size: "1024x1536", quality: "low", n: 1 });
     expect(body.prompt).toContain("comic book");
   });
   it("calls a moderation block rejected, so the user can edit the wording", async () => {
@@ -114,8 +114,8 @@ describe("choosing providers", () => {
   });
   it("uses the default models, and lets environment variables override them", () => {
     const p = realProviders(key);
-    expect([p.script.model, p.voice.model, p.image.model]).toEqual(["gpt-5-mini", "gpt-4o-mini-tts", "gpt-image-1-mini"]);
-    expect(realProviders({ ...key, OPENAI_IMAGE_MODEL: "gpt-image-1.5" }).image.model).toBe("gpt-image-1.5");
+    expect([p.script.model, p.voice.model, p.image.model]).toEqual(["gpt-6.1-terra", "gpt-4o-mini-tts", "gpt-image-2.6-flare"]);
+    expect(realProviders({ ...key, OPENAI_IMAGE_MODEL: "gpt-image-2.6-sunburst" }).image.model).toBe("gpt-image-2.6-sunburst");
   });
   it("uses real providers only for a listed owner with the key", () => {
     const env = { ...key, REAL_PROVIDER_EMAILS: "Owner@x.com, other@x.com" };
