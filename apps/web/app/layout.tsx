@@ -31,7 +31,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" className={bricolage.variable}>
       <body className="bg-paper font-sans text-base text-ink">
-        <Shell sample={sample} credits={credits}>{children}</Shell>
+        <Shell sample={sample} credits={credits} signedIn={user !== null}>{children}</Shell>
       </body>
     </html>
   );

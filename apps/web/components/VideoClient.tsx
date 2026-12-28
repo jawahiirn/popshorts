@@ -63,6 +63,8 @@ export function VideoClient({ initial }: { initial: VideoView }) {
         setCurrent(index);
         if (videoEl.current) videoEl.current.currentTime = starts[index - 1] ?? 0;
       }}
+      // A full navigation on purpose: the download route answers with a redirect to the file, not a page.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       onDownload={video.videoUrl ? () => window.location.assign(`/videos/${video.id}/download`) : undefined}
       player={
         video.videoUrl ? (

@@ -20,6 +20,22 @@ Secrets are never committed, and none is named `NEXT_PUBLIC_`. Set them in each 
 
 Netlify's setting: Project configuration, Environment variables. Mark every secret as a secret and limit it to Production.
 
+Optional on Netlify: `CONTACT_EMAIL`, the address shown on the privacy page for removal requests.
+
+## Backup and restore
+
+A Trigger.dev task saves the database to R2 every Sunday (`backups/slot-0.json` to `slot-7.json`, eight weeks). Sessions and sign-in tokens are left out. By hand:
+
+```powershell
+pnpm --filter @popshorts/db backup
+```
+
+```powershell
+pnpm --filter @popshorts/db restore <file> --check
+```
+
+The second loads the file into a throwaway in-memory database to prove it restores. Without `--check` it loads into `RESTORE_DATABASE_URL`, which must be empty. The videos and pictures themselves stay in R2 and are not part of the backup.
+
 ## First-time database setup
 
 Put `DATABASE_URL` in `.env.local`, then:

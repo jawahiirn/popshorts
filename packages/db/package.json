@@ -6,13 +6,16 @@
   "exports": {
     ".": "./src/index.ts",
     "./schema": "./src/schema.ts",
-    "./test": "./src/test.ts"
+    "./test": "./src/test.ts",
+    "./backup": "./src/backup.mjs"
   },
   "scripts": {
     "generate": "drizzle-kit generate",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "migrate": "node --env-file=../../.env.local scripts/migrate.mjs"
+    "migrate": "node --env-file=../../.env.local scripts/migrate.mjs",
+    "backup": "node --env-file=../../.env.local scripts/backup.mjs",
+    "restore": "node scripts/restore.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
