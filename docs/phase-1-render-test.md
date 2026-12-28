@@ -30,3 +30,7 @@ pnpm --filter @popshorts/tasks deploy   # copies packages/video/src, then trigge
 ```
 
 Then Test → `render-test` → Run in the Trigger.dev dashboard, or trigger it with the SDK. Needs `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET` set in the Trigger.dev environment.
+
+## Phase 5: first real video (2026-12-28)
+
+15 s bedtime story, watercolour, made from the live site. 74 s from pressing Make to a finished 1080x1920 H.264 + AAC MP4 (3.0 MB, 14.5 s): script 5.5 s (`gpt-6-luna`), each picture 6-7 s (`gpt-image-2.6-flare`, low), each voice under 2 s (ElevenLabs `eleven_multilingual_v2`), render 52 s. Every step passed first time. Found and fixed: captions ran off the edge, the main character changed between pictures, narration was quiet (-28 dB mean).

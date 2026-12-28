@@ -15,7 +15,7 @@ Secrets are never committed, and none is named `NEXT_PUBLIC_`. Set them in each 
 | `ELEVENLABS_API_KEY` | | yes | | elevenlabs.io, Profile, API keys. Makes the voice and word timings; without it OpenAI speaks (that model shuts down 2027-01-06) |
 | `ELEVENLABS_MODEL`, `ELEVENLABS_VOICE_ID` | | optional | | Default `eleven_multilingual_v2` and voice `21m00Tcm4TlvDq8ikWAM` |
 | `OPENAI_SCRIPT_MODEL`, `OPENAI_VOICE_MODEL`, `OPENAI_VOICE_NAME`, `OPENAI_IMAGE_MODEL` | | optional | | Override the defaults `gpt-6-luna`, `gpt-4o-mini-tts` (shuts down 2027-01-06), `coral`, `gpt-image-2.6-flare` |
-| `REAL_PROVIDER_EMAILS` | | yes | | Comma-separated sign-in emails that get real providers. Everyone else, and every run without both keys, gets placeholders |
+| `REAL_PROVIDER_EMAILS` | yes | yes | | Comma-separated sign-in emails that get real providers (`*` for everyone). Everyone else, and every run without both keys, gets placeholders |
 
 Netlify's setting: Project configuration, Environment variables. Mark every secret as a secret and limit it to Production.
 
