@@ -1,14 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { InvalidInput, abandonVideo, createVideo, editSceneLine, expireStuck, prepareRetry } from "@popshorts/pipeline";
+import { InvalidInput, LimitReached, abandonVideo, createVideo, editSceneLine, expireStuck, prepareRetry } from "@popshorts/pipeline";
 import { deleteVideoFor, getVideoFor, videos } from "@popshorts/db";
 import type { Db } from "@popshorts/db";
 import { eq } from "drizzle-orm";
 import type { VideoView } from "@popshorts/ui";
 import { getDb } from "../lib/db";
 import { requireUser } from "../lib/session";
-import { sign } from "../lib/storage";
+import { spenderFor } from "../lib/spender";
+import { getStorage, sign } from "../lib/storage";
 import { startMaking } from "../lib/trigger";
 import { toVideoView } from "../lib/view";
 
@@ -25,17 +26,18 @@ export async function createVideoAction(input: { topic: string; kind: string; st
   const user = await requireUser();
   const db = getDb();
   try {
-    const id = await createVideo(db, user.id, input);
+    await expireStuck(db, user.id); // gives back credits held by videos that died
+    const id = await createVideo(db, user.id, input, spenderFor(user.email));
     try {
       const runId = await startMaking(id, id);
       await db.update(videos).set({ runId }).where(eq(videos.id, id));
     } catch {
       await markStartFailed(db, id);
     }
-    revalidatePath("/library");
+    revalidatePath("/", "layout"); // the shelf and the credits in the header
     return { ok: true, id };
   } catch (e) {
-    if (e instanceof InvalidInput) return { ok: false, error: e.message };
+    if (e instanceof InvalidInput || e instanceof LimitReached) return { ok: false, error: e.message };
     throw e;
   }
 }
@@ -46,9 +48,9 @@ export async function retryVideoAction(id: string, edit?: { sceneIndex: number; 
   const db = getDb();
   try {
     if (edit && !(await editSceneLine(db, user.id, id, edit.sceneIndex, edit.line))) return { ok: false, error: "That video cannot be changed." };
-    if (!(await prepareRetry(db, user.id, id))) return { ok: false, error: "Only a failed video can be retried." };
+    if (!(await prepareRetry(db, user.id, id, spenderFor(user.email)))) return { ok: false, error: "Only a failed video can be retried." };
   } catch (e) {
-    if (e instanceof InvalidInput) return { ok: false, error: e.message };
+    if (e instanceof InvalidInput || e instanceof LimitReached) return { ok: false, error: e.message };
     throw e;
   }
   try {
@@ -57,6 +59,7 @@ export async function retryVideoAction(id: string, edit?: { sceneIndex: number; 
   } catch {
     await markStartFailed(db, id);
   }
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -70,6 +73,13 @@ export async function getVideoViewAction(id: string): Promise<VideoView | null> 
 export async function deleteVideo(id: string): Promise<{ deleted: boolean }> {
   const user = await requireUser();
   const deleted = await deleteVideoFor(getDb(), user.id, id);
+  if (deleted) {
+    try {
+      await getStorage().removeAll(`videos/${id}/`); // only after the owner check above
+    } catch {
+      console.error("Could not delete the files of a deleted video", id);
+    }
+  }
   revalidatePath("/library");
   return { deleted };
 }

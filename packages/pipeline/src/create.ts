@@ -1,7 +1,10 @@
 import { planSteps, isSeconds, sceneCountFor } from "@popshorts/core";
+import type { Seconds } from "@popshorts/core";
 import { scenes, steps, videos } from "@popshorts/db";
 import type { Db } from "@popshorts/db";
 import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { heldFor, reserve } from "./credits";
+import type { Spender } from "./credits";
 
 const kinds = ["bedtime", "thriller", "comedy", "funfact"];
 const styles = ["realistic", "cartoon", "watercolour", "comic", "poster"];
@@ -25,8 +28,11 @@ export function validateNewVideo(input: NewVideo): NewVideo {
   return { ...input, topic };
 }
 
-/** Saves a new video and every step it will need, all waiting. Returns its id. */
-export async function createVideo(db: Db, ownerId: string, raw: NewVideo): Promise<string> {
+/**
+ * Saves a new video and every step it will need, all waiting. Returns its id. With `spender`, takes
+ * the credits in the same transaction, so a refused video is not saved. The web app always passes it.
+ */
+export async function createVideo(db: Db, ownerId: string, raw: NewVideo, spender?: Spender): Promise<string> {
   const input = validateNewVideo(raw);
   const count = sceneCountFor[input.seconds as 15 | 30 | 60];
   return db.transaction(async (tx) => {
@@ -34,16 +40,19 @@ export async function createVideo(db: Db, ownerId: string, raw: NewVideo): Promi
       .insert(videos)
       .values({ ownerId, title: input.topic.slice(0, 60), topic: input.topic, kind: input.kind, style: input.style, seconds: input.seconds })
       .returning({ id: videos.id });
+    if (spender) await reserve(tx, ownerId, video.id, input.seconds as Seconds, spender);
     await tx.insert(steps).values(planSteps(count).map((s) => ({ videoId: video.id, kind: s.kind, scene: s.scene })));
     return video.id;
   });
 }
 
 /** After a failure: failed and canceled steps start over, finished steps stay finished. True if the owner's video was reset. */
-export async function prepareRetry(db: Db, ownerId: string, videoId: string): Promise<boolean> {
+export async function prepareRetry(db: Db, ownerId: string, videoId: string, spender?: Spender): Promise<boolean> {
   return db.transaction(async (tx) => {
-    const [video] = await tx.select({ id: videos.id, status: videos.status }).from(videos).where(and(eq(videos.id, videoId), eq(videos.ownerId, ownerId)));
+    const [video] = await tx.select({ id: videos.id, status: videos.status, seconds: videos.seconds }).from(videos).where(and(eq(videos.id, videoId), eq(videos.ownerId, ownerId)));
     if (!video || video.status !== "failed") return false;
+    // A failed video was given its credits back, so running it again takes them again.
+    if (spender && (await heldFor(tx, videoId)) <= 0) await reserve(tx, ownerId, videoId, video.seconds as Seconds, spender);
     await tx
       .update(steps)
       .set({ status: "waiting", errorClass: null, errorMessage: null })

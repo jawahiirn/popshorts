@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { FailedScreen, MakingScreen, WatchScreen } from "@popshorts/ui";
 import type { VideoView } from "@popshorts/ui";
@@ -14,15 +15,17 @@ export function VideoClient({ initial }: { initial: VideoView }) {
   const edits = useRef(new Map<number, string>());
   const videoEl = useRef<HTMLVideoElement>(null);
   const [current, setCurrent] = useState(1);
+  const router = useRouter();
 
   useEffect(() => {
     if (video.status !== "making") return;
     const timer = setInterval(async () => {
       const next = await getVideoViewAction(video.id);
       if (next) setVideo(next);
+      if (next?.status === "failed") router.refresh(); // the credits came back
     }, POLL_MS);
     return () => clearInterval(timer);
-  }, [video.id, video.status]);
+  }, [video.id, video.status, router]);
 
   if (video.status === "making") return <MakingScreen video={video} />;
 
@@ -60,7 +63,7 @@ export function VideoClient({ initial }: { initial: VideoView }) {
         setCurrent(index);
         if (videoEl.current) videoEl.current.currentTime = starts[index - 1] ?? 0;
       }}
-      onDownload={video.videoUrl ? () => window.open(video.videoUrl, "_blank") : undefined}
+      onDownload={video.videoUrl ? () => window.location.assign(`/videos/${video.id}/download`) : undefined}
       player={
         video.videoUrl ? (
           <video ref={videoEl} src={video.videoUrl} controls playsInline poster={video.thumbnailUrl} className="h-full w-full" />

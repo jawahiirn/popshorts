@@ -3,6 +3,7 @@ import type { ErrorClass, StepKind, StepState, VideoStatus } from "@popshorts/co
 import { scenes, steps, videos } from "@popshorts/db";
 import { ProviderError } from "@popshorts/providers";
 import { and, asc, eq } from "drizzle-orm";
+import { settle } from "./credits";
 import type { PipelineDeps, RenderScene } from "./types";
 
 type StepRow = typeof steps.$inferSelect;
@@ -38,6 +39,9 @@ export async function runPipeline(deps: PipelineDeps, videoId: string): Promise<
   const limit = deps.concurrency ?? 3;
   const started = new Set<string>();
   for (;;) {
+    // Deleting a video stops it: no more paid steps for something nobody will see.
+    const [still] = await db.select({ id: videos.id }).from(videos).where(eq(videos.id, videoId));
+    if (!still) return "failed";
     const rows = await db.select().from(steps).where(eq(steps.videoId, videoId));
     const state: (StepState & { row: StepRow })[] = rows.map((row) => ({ kind: row.kind, scene: row.scene, status: row.status, row }));
     const ready = runnable(state, sceneCount).filter((s) => !started.has(s.row.id));
@@ -54,6 +58,7 @@ export async function runPipeline(deps: PipelineDeps, videoId: string): Promise<
   const finalRows = await db.select().from(steps).where(eq(steps.videoId, videoId));
   const status = videoStatus(finalRows.map((r) => ({ kind: r.kind, scene: r.scene, status: r.status })));
   await db.update(videos).set({ status, updatedAt: new Date() }).where(eq(videos.id, videoId));
+  if (status === "failed") await settle(db, videoId);
   log("pipeline finished", { videoId, status });
   return status;
 }

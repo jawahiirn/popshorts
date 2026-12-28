@@ -20,6 +20,16 @@ export async function getVideoFor(db: Db, ownerId: string, id: string) {
   return { video, scenes: sceneRows, steps: stepRows };
 }
 
+/** The first scene's picture for each of this owner's finished videos, for the shelf. */
+export async function thumbnailKeys(db: Db, ownerId: string): Promise<Map<string, string>> {
+  const rows = await db
+    .select({ id: videos.id, key: scenes.imageKey })
+    .from(videos)
+    .innerJoin(scenes, and(eq(scenes.videoId, videos.id), eq(scenes.index, 1)))
+    .where(and(eq(videos.ownerId, ownerId), eq(videos.status, "ready")));
+  return new Map(rows.flatMap((r) => (r.key ? [[r.id, r.key] as const] : [])));
+}
+
 /** Returns true if a video of this owner was deleted. */
 export async function deleteVideoFor(db: Db, ownerId: string, id: string): Promise<boolean> {
   if (!isUuid(id)) return false;

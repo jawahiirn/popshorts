@@ -13,7 +13,8 @@ const blank = "rounded-block bg-accent px-2 font-bold text-ink [font:inherit] mi
 
 /** The create form, written as one sentence. Picking the kind of story recolours the stage. */
 export function CreateScreen({ costCredits, costLabel, busy, initial, onCreate }: {
-  costCredits: number;
+  /** One price, or the price of each length. */
+  costCredits: number | Record<15 | 30 | 60, number>;
   /** Replaces "N credits" in the button, for example "free while testing". */
   costLabel?: string;
   busy?: boolean;
@@ -25,6 +26,7 @@ export function CreateScreen({ costCredits, costLabel, busy, initial, onCreate }
   const [seconds, setSeconds] = useState<15 | 30 | 60>(initial?.seconds ?? 30);
   const [style, setStyle] = useState<ArtStyle>(initial?.style ?? "watercolour");
   const empty = topic.trim().length === 0;
+  const cost = typeof costCredits === "number" ? costCredits : costCredits[seconds];
 
   return (
     <main>
@@ -70,7 +72,7 @@ export function CreateScreen({ costCredits, costLabel, busy, initial, onCreate }
             {empty ? "Say what it is about first." : `${sceneCount[seconds]} scenes, narrated and captioned`}
           </p>
           <Button type="submit" tone="accent" disabled={empty || busy} className="min-h-14 text-lg disabled:opacity-60">
-            {busy ? "Starting" : `Make video, ${costLabel ?? `${costCredits} credits`}`}
+            {busy ? "Starting" : `Make video, ${costLabel ?? `${cost} credits`}`}
           </Button>
         </div>
       </form>

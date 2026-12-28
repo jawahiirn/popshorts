@@ -3,6 +3,7 @@ import type { Db } from "@popshorts/db";
 import { stepKinds } from "@popshorts/core";
 import type { ErrorClass } from "@popshorts/core";
 import { and, eq } from "drizzle-orm";
+import { settle } from "./credits";
 
 /** Longer than the task may run (25 minutes), so a video this quiet has no job working on it. */
 export const STUCK_AFTER_MS = 30 * 60_000;
@@ -13,7 +14,7 @@ export const STUCK_AFTER_MS = 30 * 60_000;
  * Does nothing to a finished video. Returns true if it changed anything.
  */
 export async function abandonVideo(db: Db, videoId: string, errorClass: ErrorClass, message: string): Promise<boolean> {
-  return db.transaction(async (tx) => {
+  const changed = await db.transaction(async (tx) => {
     const [video] = await tx
       .update(videos)
       .set({ status: "failed", updatedAt: new Date() })
@@ -33,6 +34,8 @@ export async function abandonVideo(db: Db, videoId: string, errorClass: ErrorCla
     }
     return true;
   });
+  if (changed) await settle(db, videoId);
+  return changed;
 }
 
 /**
