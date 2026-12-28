@@ -11,3 +11,7 @@ export { FailedScreen } from "./screens/FailedScreen";
 export { WatchScreen } from "./screens/WatchScreen";
 export { LibraryScreen } from "./screens/LibraryScreen";
 export { FirstVisitScreen } from "./screens/FirstVisitScreen";
+export { MarketingScreen } from "./screens/MarketingScreen";
+export type { DemoVideo } from "./screens/MarketingScreen";
+export { PrivacyScreen } from "./screens/PrivacyScreen";
+export { MessageScreen } from "./screens/MessageScreen";
