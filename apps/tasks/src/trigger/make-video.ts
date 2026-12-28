@@ -1,6 +1,6 @@
 import { logger, task } from "@trigger.dev/sdk";
 import { createDb, user, videos } from "@popshorts/db";
-import { runPipeline } from "@popshorts/pipeline";
+import { abandonVideo, runPipeline } from "@popshorts/pipeline";
 import { chooseProviders } from "@popshorts/providers";
 import { r2Storage } from "@popshorts/storage";
 import { eq } from "drizzle-orm";
@@ -17,6 +17,10 @@ export const makeVideo = task({
   machine: "medium-2x",
   maxDuration: 1500,
   retry: { maxAttempts: 1 }, // steps retry themselves; the Retry button starts a new run
+  // The run itself broke (not one step): show it on the video instead of leaving it "making".
+  onFailure: async ({ payload }: { payload: { videoId: string } }) => {
+    await abandonVideo(createDb(), payload.videoId, "retryable", "The job stopped before it finished");
+  },
   run: async (payload: { videoId: string }) => {
     const db = createDb();
     const [owner] = await db

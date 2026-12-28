@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { AbsoluteFill, Audio, Sequence, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Img, Sequence, useCurrentFrame, useVideoConfig } from "remotion";
 import { activeWord, chunkAt, chunkWords, evenWordTimings } from "./captions";
 import type { CaptionWord } from "./captions";
 
@@ -95,8 +95,8 @@ export function StoryVideo({ scenes, fontFamily, colors = defaultCaptionColors }
             <AbsoluteFill>
               {scene.audioUrl ? <Audio src={scene.audioUrl} /> : null}
               {scene.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- Remotion composition, not a Next page
-                <img src={scene.imageUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                // Remotion's Img holds the frame until the picture has loaded.
+                <Img src={scene.imageUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
               ) : scene.imageSvg ? (
                 <div style={{ width: "100%", height: "100%" }} dangerouslySetInnerHTML={{ __html: scene.imageSvg }} />
               ) : null}

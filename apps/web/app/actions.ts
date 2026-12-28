@@ -1,11 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { InvalidInput, createVideo, editSceneLine, prepareRetry } from "@popshorts/pipeline";
-import { deleteVideoFor, getVideoFor, steps, videos } from "@popshorts/db";
+import { InvalidInput, abandonVideo, createVideo, editSceneLine, expireStuck, prepareRetry } from "@popshorts/pipeline";
+import { deleteVideoFor, getVideoFor, videos } from "@popshorts/db";
 import type { Db } from "@popshorts/db";
-import { and, eq } from "drizzle-orm";
-import { stepKinds } from "@popshorts/core";
+import { eq } from "drizzle-orm";
 import type { VideoView } from "@popshorts/ui";
 import { getDb } from "../lib/db";
 import { requireUser } from "../lib/session";
@@ -19,15 +18,7 @@ export type ActionResult<T> = ({ ok: true } & T) | { ok: false; error: string };
 
 /** If the worker cannot be started, say so on the video instead of leaving it spinning. */
 async function markStartFailed(db: Db, videoId: string) {
-  const rows = await db.select().from(steps).where(and(eq(steps.videoId, videoId), eq(steps.status, "waiting")));
-  const first = rows.sort((a, b) => stepKinds.indexOf(a.kind) * 100 + (a.scene ?? 0) - (stepKinds.indexOf(b.kind) * 100 + (b.scene ?? 0)))[0];
-  if (first) {
-    await db
-      .update(steps)
-      .set({ status: "failed", errorClass: "config", errorMessage: "The background worker could not be started" })
-      .where(eq(steps.id, first.id));
-  }
-  await db.update(videos).set({ status: "failed", updatedAt: new Date() }).where(eq(videos.id, videoId));
+  await abandonVideo(db, videoId, "config", "The background worker could not be started");
 }
 
 export async function createVideoAction(input: { topic: string; kind: string; style: string; seconds: number }): Promise<ActionResult<{ id: string }>> {
@@ -71,6 +62,7 @@ export async function retryVideoAction(id: string, edit?: { sceneIndex: number; 
 
 export async function getVideoViewAction(id: string): Promise<VideoView | null> {
   const user = await requireUser();
+  await expireStuck(getDb(), user.id, id);
   const got = await getVideoFor(getDb(), user.id, id);
   return got ? toVideoView(got.video, got.scenes, got.steps, sign) : null;
 }
