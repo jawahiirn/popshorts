@@ -175,3 +175,15 @@ describe("elevenlabs voice", () => {
     expect(realProviders({ OPENAI_API_KEY: "a", ELEVENLABS_API_KEY: "b" }).voice.provider).toBe("elevenlabs");
   });
 });
+
+describe("drawing styles", () => {
+  const png = Buffer.from(new Uint8Array(2000).fill(7)).toString("base64");
+  it("describes every style the create form offers, instead of passing its id through", async () => {
+    for (const style of ["realistic", "cartoon", "watercolour", "comic", "poster"]) {
+      const f = vi.fn(async () => json({ data: [{ b64_json: png }] }));
+      await openaiImage(f as never, "k", "m").draw({ prompt: "a cat", line: "l", style });
+      const body = JSON.parse((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+      expect(body.prompt).not.toContain(`a cat. ${style}. `);
+    }
+  });
+});

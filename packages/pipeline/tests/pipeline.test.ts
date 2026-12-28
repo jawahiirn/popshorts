@@ -6,7 +6,7 @@ import type { Db } from "@popshorts/db";
 import { fakeProviders } from "@popshorts/providers";
 import type { Fault } from "@popshorts/providers";
 import { memoryStorage } from "@popshorts/storage";
-import { InvalidInput, createVideo, editSceneLine, prepareRetry, runPipeline, scrub } from "../src";
+import { InvalidInput, createVideo, editSceneLine, expireStuck, prepareRetry, runPipeline, scrub } from "../src";
 import type { PipelineDeps } from "../src";
 
 let db: Db;
@@ -190,5 +190,28 @@ describe("rules for who may do what", () => {
   it("keeps keys out of error messages", () => {
     expect(scrub("failed with key sk_live_abcdefghijklmnopqrstuvwxyz0123456789")).toContain("[removed]");
     expect(scrub("ab ".repeat(200))).toHaveLength(300);
+  });
+});
+
+describe("a video whose job died", () => {
+  const later = () => new Date(Date.now() + 26 * 60 * 60_000); // past any clock or time zone offset
+  it("is failed with a Retry, and the other steps cannot carry on by themselves", async () => {
+    const id = await createVideo(db, "alice", input);
+    expect(await expireStuck(db, "alice", id, later())).toEqual([id]);
+    const rows = await stepRows(id);
+    expect(rows.filter((s) => s.status === "failed").map((s) => s.key)).toEqual(["script"]);
+    expect(rows.filter((s) => s.status === "canceled")).toHaveLength(rows.length - 1);
+    expect(await runPipeline(deps(), id)).toBe("failed");
+    expect(await prepareRetry(db, "alice", id)).toBe(true);
+    expect(await runPipeline(deps(), id)).toBe("ready");
+  });
+  it("leaves a recent, finished or someone else's video alone", async () => {
+    const id = await createVideo(db, "alice", input);
+    await db.update(videos).set({ updatedAt: new Date() }).where(eq(videos.id, id));
+    expect(await expireStuck(db, "alice", id, new Date(Date.now() + 60_000))).toEqual([]);
+    expect(await expireStuck(db, "bob", id, later())).toEqual([]);
+    await runPipeline(deps(), id);
+    expect(await expireStuck(db, "alice", undefined, later())).toEqual([]);
+    expect(await expireStuck(db, "alice", "not-an-id", later())).toEqual([]);
   });
 });

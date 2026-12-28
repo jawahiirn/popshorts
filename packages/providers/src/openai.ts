@@ -12,7 +12,7 @@ const lookByStyle: Record<string, string> = {
   cartoon: "bright cartoon illustration, bold outlines",
   watercolour: "soft watercolour painting, paper texture",
   comic: "comic book panel, inked lines, halftone",
-  "crime poster": "vintage crime poster, high contrast, limited palette",
+  poster: "vintage crime poster, high contrast, limited palette",
 };
 
 interface Chat {

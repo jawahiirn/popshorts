@@ -1,4 +1,5 @@
 import { listVideos } from "@popshorts/db";
+import { expireStuck } from "@popshorts/pipeline";
 import { FirstVisitScreen } from "@popshorts/ui";
 import { LibraryClient } from "../../components/LibraryClient";
 import { SignOutButton } from "../../components/SignInClient";
@@ -11,6 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Page() {
   const user = await requireUser();
+  await expireStuck(getDb(), user.id);
   const rows = await listVideos(getDb(), user.id);
   return (
     <>
