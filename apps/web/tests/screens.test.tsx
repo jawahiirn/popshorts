@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import axe from "axe-core";
 import {
-  AppShell, CreateScreen, FailedScreen, FirstVisitScreen, LibraryScreen, MakingScreen, Panel, WatchScreen,
+  AppShell, CreateScreen, FailedScreen, FirstVisitScreen, LibraryScreen, MakingScreen, MarketingScreen, MessageScreen, Panel, PrivacyScreen, WatchScreen,
 } from "@popshorts/ui";
 import type { SceneView, StepStatus } from "@popshorts/ui";
 import { failedVideo, libraryVideos, makingVideo, readyVideo } from "./sample";
@@ -196,5 +196,31 @@ describe("keyboard", () => {
       });
       unmount();
     }
+  });
+});
+
+describe("signed-out and message pages", () => {
+  const demo = { src: "/demo/a.mp4", poster: "/demo/a.jpg", title: "A story", prompt: "a small boat", detail: "Bedtime story, 15 seconds" };
+  it("shows real videos, the cost of signing up, a way to pause and a link to privacy, with no axe violations", async () => {
+    vi.spyOn(window.HTMLMediaElement.prototype, "play").mockResolvedValue();
+    const { container } = render(<MarketingScreen signInHref="/sign-in" privacyHref="/privacy" demos={[demo]} freeCredits={30} note="Sample videos for now." />);
+    expect(screen.getAllByRole("link", { name: "Sign in to make a video, 30 free credits" })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Turn sound on" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe("/privacy");
+    expect(screen.getByText("Sample videos for now.")).toBeTruthy();
+    expect(await violations(container)).toEqual([]);
+  });
+  it("privacy gives the contact only when one is set", async () => {
+    const { container, rerender } = render(<PrivacyScreen updated="today" />);
+    expect(screen.queryByRole("link")).toBeNull();
+    rerender(<PrivacyScreen updated="today" contact="me@example.com" />);
+    expect(screen.getByRole("link", { name: "me@example.com" })).toBeTruthy();
+    expect(await violations(container)).toEqual([]);
+  });
+  it("the message page has a heading and its buttons", async () => {
+    const { container } = render(<MessageScreen title="Nothing here" message="Gone."><button type="button">Front page</button></MessageScreen>);
+    expect(screen.getByRole("heading", { level: 1, name: "Nothing here" })).toBeTruthy();
+    expect(await violations(container)).toEqual([]);
   });
 });

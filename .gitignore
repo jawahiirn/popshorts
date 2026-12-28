@@ -10,6 +10,9 @@ dist/
 .env.*
 !.env.example
 
+# database backups hold personal data
+backups/
+
 *.log
 *.tsbuildinfo
 .DS_Store

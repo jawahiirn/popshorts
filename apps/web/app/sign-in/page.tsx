@@ -15,7 +15,7 @@ export default async function Page() {
         <h1 className="text-display font-extrabold [font-stretch:80%]">Sign in to make videos</h1>
         {c.ready ? (
           <>
-            <p className="mt-4 text-lg font-bold">Your videos are private to your account. PopShorts asks Google or GitHub only for your name, email and picture.</p>
+            <p className="mt-4 text-lg font-bold">Your videos are private to your account. PopShorts asks Google or GitHub only for your name, email and picture. <a href="/privacy" className="underline">Privacy</a>.</p>
             <SignInButtons google={c.providers.google} github={c.providers.github} />
           </>
         ) : (

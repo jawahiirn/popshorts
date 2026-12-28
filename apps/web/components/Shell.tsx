@@ -11,9 +11,9 @@ const nav = [
 
 const sampleBanner = "Sample mode. On this account pictures are placeholders and voices are silent.";
 
-export function Shell({ children, sample = false, credits = "" }: { children: ReactNode; sample?: boolean; credits?: string }) {
+export function Shell({ children, sample = false, credits = "", signedIn = false }: { children: ReactNode; sample?: boolean; credits?: string; signedIn?: boolean }) {
   const path = usePathname();
-  const items = nav.map((n) => ({ ...n, current: n.href === "/" ? path === "/" : path.startsWith(n.href) }));
+  const items = (signedIn ? nav : [{ label: "Sign in", href: "/sign-in" }]).map((n) => ({ ...n, current: n.href === "/" ? path === "/" : path.startsWith(n.href) }));
   const signedOutPage = path.startsWith("/sign-in");
   return (
     <AppShell nav={signedOutPage ? [] : items} credits={credits} banner={sample ? sampleBanner : undefined}>
