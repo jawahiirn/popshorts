@@ -28,7 +28,8 @@ export function openaiScript(f: Fetch, key: string, model: string): ScriptWriter
         `Write a ${i.seconds}-second narrated short video about: ${i.topic}`,
         `Kind: ${i.kind}. Visual style: ${i.style}.`,
         `Exactly ${i.scenes} scenes. Each scene's "line" is what the narrator says: about ${i.wordsPerScene} words, plain spoken English, no stage directions.`,
-        `Each scene's "imagePrompt" describes one picture for that line in a single sentence, with no text or captions in the picture and no real people's names.`,
+        `Each scene's "imagePrompt" describes one picture for that line, with no text or captions in the picture and no real people's names.`,
+        `Each picture is drawn separately by an artist who sees only its own imagePrompt. So repeat, in every imagePrompt that shows them, the same full description of each recurring character (age, gender, hair, clothes) and of the setting.`,
         `Give the video a short "title".`,
       ].join("\n");
       const res = await send(f, "openai", `${API}/chat/completions`, {
@@ -79,6 +80,21 @@ export function openaiScript(f: Fetch, key: string, model: string): ScriptWriter
   };
 }
 
+/**
+ * Raises quiet narration so its loudest sample sits just under full scale (-1.5 dB), without ever
+ * clipping. Very quiet audio is raised at most four times, so silence does not become noise.
+ */
+export function normalisePcm(pcm: Uint8Array): Uint8Array {
+  const out = new Uint8Array(pcm.length - (pcm.length % 2));
+  const from = new DataView(pcm.buffer, pcm.byteOffset, out.length);
+  const to = new DataView(out.buffer);
+  let peak = 0;
+  for (let i = 0; i < out.length; i += 2) peak = Math.max(peak, Math.abs(from.getInt16(i, true)));
+  const gain = peak === 0 ? 1 : Math.min(4, Math.max(1, (0.84 * 32767) / peak));
+  for (let i = 0; i < out.length; i += 2) to.setInt16(i, Math.round(from.getInt16(i, true) * gain), true);
+  return out;
+}
+
 /** Raw 16-bit mono PCM to a WAV file, so the length is known exactly. */
 export function pcmToWav(pcm: Uint8Array, rate: number): Uint8Array {
   const buf = new ArrayBuffer(44 + pcm.length);
@@ -120,7 +136,7 @@ export function openaiVoice(f: Fetch, key: string, model: string, voice: string)
       });
       const pcm = new Uint8Array(await res.arrayBuffer());
       if (pcm.length < PCM_RATE / 5) throw new ProviderError("bad_output", "The audio was empty", "openai");
-      return { audio: pcmToWav(pcm, PCM_RATE), mime: "audio/wav", seconds: pcm.length / 2 / PCM_RATE };
+      return { audio: pcmToWav(normalisePcm(pcm), PCM_RATE), mime: "audio/wav", seconds: pcm.length / 2 / PCM_RATE };
     },
   };
 }

@@ -1,7 +1,7 @@
 import type { CaptionWord } from "@popshorts/core";
 import { send } from "./http";
 import type { Fetch } from "./http";
-import { pcmToWav } from "./openai";
+import { normalisePcm, pcmToWav } from "./openai";
 import { ProviderError } from "./types";
 import type { VoiceMaker } from "./types";
 
@@ -56,7 +56,7 @@ export function elevenlabsVoice(f: Fetch, key: string, model: string, voiceId: s
       const seconds = pcm.length / 2 / RATE;
       // `alignment` follows the text as sent; normalized_alignment spells numbers out. Use the first: its words match the script.
       const words = wordsFromAlignment(out.alignment, seconds);
-      return { audio: pcmToWav(pcm, RATE), mime: "audio/wav", seconds, words: words.length ? words : undefined };
+      return { audio: pcmToWav(normalisePcm(pcm), RATE), mime: "audio/wav", seconds, words: words.length ? words : undefined };
     },
   };
 }

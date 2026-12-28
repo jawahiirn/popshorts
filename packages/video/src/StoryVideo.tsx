@@ -63,6 +63,8 @@ function Captions({ words, colors, fontFamily }: { words: CaptionWord[]; colors:
   const style: CSSProperties = {
     position: "absolute", left: 90, right: 90, top: 170, textAlign: "center", fontFamily,
     fontWeight: 800, fontStretch: "75%", fontSize: 96, lineHeight: 1.3,
+    // Words wrap onto a second line instead of running off the edge.
+    display: "flex", flexWrap: "wrap", justifyContent: "center", columnGap: "0.2em", rowGap: "0.1em",
   };
   return (
     <div style={style}>
@@ -71,8 +73,7 @@ function Captions({ words, colors, fontFamily }: { words: CaptionWord[]; colors:
           key={i}
           style={{
             background: i === active ? colors.accent : colors.paper,
-            color: colors.ink, padding: "0 0.2em", marginRight: "0.2em",
-            boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone",
+            color: colors.ink, padding: "0 0.2em", maxWidth: "100%", overflowWrap: "anywhere",
           }}
         >
           {w.text}

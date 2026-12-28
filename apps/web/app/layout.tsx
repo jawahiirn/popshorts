@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
+import { emailListed } from "@popshorts/core";
 import { Shell } from "../components/Shell";
+import { getUser } from "../lib/session";
 import "./globals.css";
 
 // The tokens name --font-bricolage; headings are set narrow with font-stretch.
@@ -13,14 +15,16 @@ const bricolage = Bricolage_Grotesque({
 
 export const metadata: Metadata = {
   title: "PopShorts",
-  description: "PopShorts turns one sentence into a narrated, captioned short video. Not open yet.",
+  description: "PopShorts turns one sentence into a narrated, captioned short video.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const user = await getUser();
+  const sample = Boolean(user) && !emailListed(process.env.REAL_PROVIDER_EMAILS, user!.email);
   return (
     <html lang="en" className={bricolage.variable}>
       <body className="bg-paper font-sans text-base text-ink">
-        <Shell>{children}</Shell>
+        <Shell sample={sample}>{children}</Shell>
       </body>
     </html>
   );

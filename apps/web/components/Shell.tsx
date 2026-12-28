@@ -9,15 +9,14 @@ const nav = [
   { label: "Shelf", href: "/library" },
 ];
 
-// Real providers are not connected yet, so every picture and voice is a placeholder.
-const banner = "Test mode. Pictures are placeholders and voices are silent until real providers are connected.";
+const sampleBanner = "Sample mode. On this account pictures are placeholders and voices are silent.";
 
-export function Shell({ children }: { children: ReactNode }) {
+export function Shell({ children, sample = false }: { children: ReactNode; sample?: boolean }) {
   const path = usePathname();
   const items = nav.map((n) => ({ ...n, current: n.href === "/" ? path === "/" : path.startsWith(n.href) }));
   const signedOutPage = path.startsWith("/sign-in");
   return (
-    <AppShell nav={signedOutPage ? [] : items} credits="" banner={banner}>
+    <AppShell nav={signedOutPage ? [] : items} credits="" banner={sample ? sampleBanner : undefined}>
       {children}
     </AppShell>
   );

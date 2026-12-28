@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ProviderError, chooseProviders, classifyStatus, elevenlabsVoice, missingKeys, openaiImage, openaiScript, openaiVoice, pcmToWav, realProviders, wordsFromAlignment } from "../src";
+import { ProviderError, chooseProviders, classifyStatus, elevenlabsVoice, missingKeys, openaiImage, openaiScript, openaiVoice, normalisePcm, pcmToWav, realProviders, wordsFromAlignment } from "../src";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const chat = (content: unknown) => ({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(content) } }] });
@@ -185,5 +185,19 @@ describe("drawing styles", () => {
       const body = JSON.parse((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
       expect(body.prompt).not.toContain(`a cat. ${style}. `);
     }
+  });
+});
+
+describe("narration loudness", () => {
+  const pcm = (...samples: number[]) => new Uint8Array(new Int16Array(samples).buffer);
+  const read = (b: Uint8Array) => [...new Int16Array(b.buffer)];
+  it("raises quiet audio to just under full scale", () => {
+    expect(Math.max(...read(normalisePcm(pcm(0, 8000, -16000))))).toBeCloseTo(13762, -1);
+    expect(Math.min(...read(normalisePcm(pcm(0, 8000, -16000))))).toBeCloseTo(-27525, -1);
+  });
+  it("never lowers, never clips, and does not turn silence into noise", () => {
+    expect(read(normalisePcm(pcm(32000, -32768)))).toEqual([32000, -32768]);
+    expect(read(normalisePcm(pcm(0, 0)))).toEqual([0, 0]);
+    expect(read(normalisePcm(pcm(10, -10)))).toEqual([40, -40]);
   });
 });

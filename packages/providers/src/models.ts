@@ -1,3 +1,4 @@
+import { emailListed } from "@popshorts/core";
 import type { Fetch } from "./http";
 import { elevenlabsVoice } from "./elevenlabs";
 import { evenCaptions, openaiImage, openaiScript, openaiVoice } from "./openai";
@@ -50,7 +51,6 @@ export function realProviders(env: ProviderEnv, f: Fetch = fetch): Providers {
  * exists; everyone else, and any run without the key, gets the fakes.
  */
 export function chooseProviders(env: ProviderEnv & { REAL_PROVIDER_EMAILS?: string }, ownerEmail: string, f: Fetch = fetch): Providers {
-  const allowed = (env.REAL_PROVIDER_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
-  if (allowed.includes(ownerEmail.toLowerCase()) && missingKeys(env).length === 0) return realProviders(env, f);
+  if (emailListed(env.REAL_PROVIDER_EMAILS, ownerEmail) && missingKeys(env).length === 0) return realProviders(env, f);
   return fakeProviders();
 }
