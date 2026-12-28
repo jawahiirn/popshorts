@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
-import { emailListed } from "@popshorts/core";
+import { creditBalance } from "@popshorts/pipeline";
 import { Shell } from "../components/Shell";
+import { getDb } from "../lib/db";
 import { getUser } from "../lib/session";
+import { spenderFor } from "../lib/spender";
 import "./globals.css";
 
 // The tokens name --font-bricolage; headings are set narrow with font-stretch.
@@ -20,11 +22,16 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
-  const sample = Boolean(user) && !emailListed(process.env.REAL_PROVIDER_EMAILS, user!.email);
+  const spender = user ? spenderFor(user.email) : null;
+  const sample = spender !== null && !spender.real;
+  let credits = "";
+  if (user && spender && !spender.unlimited) {
+    credits = `${Math.max(0, await creditBalance(getDb(), user.id, spender.limits))} credits`;
+  }
   return (
     <html lang="en" className={bricolage.variable}>
       <body className="bg-paper font-sans text-base text-ink">
-        <Shell sample={sample}>{children}</Shell>
+        <Shell sample={sample} credits={credits}>{children}</Shell>
       </body>
     </html>
   );

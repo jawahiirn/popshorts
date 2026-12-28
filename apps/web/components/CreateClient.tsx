@@ -3,17 +3,18 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CreateScreen } from "@popshorts/ui";
+import { videoCredits } from "@popshorts/core";
 import { createVideoAction } from "../app/actions";
 
-export function CreateClient() {
+export function CreateClient({ unlimited }: { unlimited: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
     <>
       <CreateScreen
-        costCredits={0}
-        costLabel="free while testing"
+        costCredits={videoCredits}
+        costLabel={unlimited ? "no credits needed" : undefined}
         busy={busy}
         onCreate={async (input) => {
           setBusy(true);

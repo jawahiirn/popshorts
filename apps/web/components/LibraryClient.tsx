@@ -20,6 +20,8 @@ export function LibraryClient({ initial }: { initial: VideoView[] }) {
       hrefFor={hrefFor}
       createHref="/"
       onDelete={(id) => {
+        const title = videos.find((v) => v.id === id)?.title ?? "this video";
+        if (!window.confirm(`Delete "${title}"? Its files are removed and this cannot be undone.`)) return;
         setVideos((all) => all.filter((v) => v.id !== id));
         start(async () => {
           await deleteVideo(id);

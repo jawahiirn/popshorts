@@ -106,3 +106,21 @@ export const steps = pgTable(
   },
   (t) => [unique("steps_video_kind_scene").on(t.videoId, t.kind, t.scene).nullsNotDistinct()],
 );
+
+/**
+ * Credits taken (negative) and given back (positive). videoId has no foreign key on purpose: the row
+ * stays when a video is deleted, so deleting cannot win back credits or room under the daily cap.
+ */
+export const creditLedger = pgTable(
+  "credit_ledger",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    videoId: uuid("video_id").notNull(),
+    amount: integer("amount").notNull(),
+    /** Estimated spend in US dollars; only on rows that take credits. */
+    costUsd: real("cost_usd").notNull().default(0),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("credit_ledger_user_idx").on(t.userId, t.createdAt), index("credit_ledger_video_idx").on(t.videoId)],
+);
