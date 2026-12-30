@@ -114,6 +114,7 @@ export async function toVideoView(video: VideoRow, sceneRows: SceneRow[], stepRo
     kind: video.kind as VideoView["kind"],
     style: video.style as VideoView["style"],
     seconds: video.seconds,
+    language: video.language as VideoView["language"],
     status: video.status,
     createdLabel: dateLabel(video.createdAt),
     thumbnailUrl: video.status === "ready" ? firstScene?.imageUrl : undefined,

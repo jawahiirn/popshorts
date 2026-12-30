@@ -53,6 +53,11 @@ export function totalFrames(scenes: VideoScene[]): number {
   return scenes.reduce((n, s) => n + sceneFrames(s), 0);
 }
 
+/** Arabic and Hebrew read from the right, so the words are laid out that way. */
+export function isRightToLeft(words: CaptionWord[]): boolean {
+  return words.some((w) => /[\u0590-\u06ff]/.test(w.text));
+}
+
 function Captions({ words, colors, fontFamily }: { words: CaptionWord[]; colors: CaptionColors; fontFamily: string }) {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -64,6 +69,7 @@ function Captions({ words, colors, fontFamily }: { words: CaptionWord[]; colors:
     position: "absolute", left: 90, right: 90, top: 170, textAlign: "center", fontFamily,
     fontWeight: 800, fontStretch: "75%", fontSize: 96, lineHeight: 1.3,
     // Words wrap onto a second line instead of running off the edge.
+    direction: isRightToLeft(chunk.words) ? "rtl" : "ltr",
     display: "flex", flexWrap: "wrap", justifyContent: "center", columnGap: "0.2em", rowGap: "0.1em",
   };
   return (

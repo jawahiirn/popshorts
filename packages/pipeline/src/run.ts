@@ -1,4 +1,4 @@
-import { backoffMs, runnable, sceneCountFor, shouldRetry, videoStatus, wordBudget } from "@popshorts/core";
+import { backoffMs, isLanguage, languageNames, runnable, sceneCountFor, shouldRetry, videoStatus, wordBudget } from "@popshorts/core";
 import type { ErrorClass, StepKind, StepState, VideoStatus } from "@popshorts/core";
 import { scenes, steps, videos } from "@popshorts/db";
 import { ProviderError } from "@popshorts/providers";
@@ -123,6 +123,7 @@ async function handle(deps: PipelineDeps, videoId: string, kind: StepKind, scene
       const out = await providers.script.write({
         topic: video.topic, kind: video.kind, style: video.style, seconds: video.seconds, scenes: count,
         wordsPerScene: wordBudget(video.seconds / count),
+        language: languageNames[isLanguage(video.language) ? video.language : "en"],
       });
       if (out.scenes.length !== count || out.scenes.some((s) => !s.line.trim())) {
         throw new ProviderError("bad_output", `Expected ${count} scenes with text`, providers.script.provider);
@@ -134,7 +135,7 @@ async function handle(deps: PipelineDeps, videoId: string, kind: StepKind, scene
     }
     case "voice": {
       const s = await sceneRow();
-      const out = await providers.voice.speak({ text: s.line });
+      const out = await providers.voice.speak({ text: s.line, voice: video.voice });
       const key = `videos/${videoId}/scene-${s.index}${fileTag(video)}.wav`;
       await storage.put(key, out.audio, out.mime);
       const words = out.words?.length ? out.words : null; // real timings replace any earlier even ones

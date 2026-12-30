@@ -1,4 +1,4 @@
-import { planSteps, isSeconds, sceneCountFor } from "@popshorts/core";
+import { planSteps, isLanguage, isSeconds, isVoice, sceneCountFor } from "@popshorts/core";
 import type { Seconds } from "@popshorts/core";
 import { scenes, steps, videos } from "@popshorts/db";
 import type { Db } from "@popshorts/db";
@@ -14,6 +14,8 @@ export interface NewVideo {
   kind: string;
   style: string;
   seconds: number;
+  voice?: string;
+  language?: string;
 }
 
 export class InvalidInput extends Error {}
@@ -25,7 +27,11 @@ export function validateNewVideo(input: NewVideo): NewVideo {
   if (!kinds.includes(input.kind)) throw new InvalidInput("Pick a kind of story.");
   if (!styles.includes(input.style)) throw new InvalidInput("Pick a drawing style.");
   if (!isSeconds(input.seconds)) throw new InvalidInput("Pick 15, 30 or 60 seconds.");
-  return { ...input, topic };
+  const voice = input.voice ?? "default";
+  const language = input.language ?? "en";
+  if (!isVoice(voice)) throw new InvalidInput("Pick a voice.");
+  if (!isLanguage(language)) throw new InvalidInput("Pick a language.");
+  return { ...input, topic, voice, language };
 }
 
 /**
@@ -38,7 +44,7 @@ export async function createVideo(db: Db, ownerId: string, raw: NewVideo, spende
   return db.transaction(async (tx) => {
     const [video] = await tx
       .insert(videos)
-      .values({ ownerId, title: input.topic.slice(0, 60), topic: input.topic, kind: input.kind, style: input.style, seconds: input.seconds })
+      .values({ ownerId, title: input.topic.slice(0, 60), topic: input.topic, kind: input.kind, style: input.style, seconds: input.seconds, voice: input.voice, language: input.language })
       .returning({ id: videos.id });
     if (spender) await reserve(tx, ownerId, video.id, input.seconds as Seconds, spender);
     await tx.insert(steps).values(planSteps(count).map((s) => ({ videoId: video.id, kind: s.kind, scene: s.scene })));
