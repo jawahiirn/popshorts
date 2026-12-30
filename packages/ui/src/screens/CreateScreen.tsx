@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { artStyles, storyKinds } from "../types";
-import type { ArtStyle, CreateInput, StoryKind } from "../types";
+import { artStyles, languageOptions, storyKinds, voiceOptions } from "../types";
+import type { ArtStyle, CreateInput, LanguageId, StoryKind, VoiceId } from "../types";
 import { SampleFrame } from "../components/SampleFrame";
 import { Button } from "../components/Button";
 
@@ -25,6 +25,8 @@ export function CreateScreen({ costCredits, costLabel, busy, initial, onCreate }
   const [topic, setTopic] = useState(initial?.topic ?? "a lighthouse keeper who writes to the sea, until something writes back");
   const [seconds, setSeconds] = useState<15 | 30 | 60>(initial?.seconds ?? 30);
   const [style, setStyle] = useState<ArtStyle>(initial?.style ?? "watercolour");
+  const [voice, setVoice] = useState<VoiceId>(initial?.voice ?? "storyteller");
+  const [language, setLanguage] = useState<LanguageId>(initial?.language ?? "en");
   const empty = topic.trim().length === 0;
   const cost = typeof costCredits === "number" ? costCredits : costCredits[seconds];
 
@@ -35,7 +37,7 @@ export function CreateScreen({ costCredits, costLabel, busy, initial, onCreate }
         className="on-field bg-field px-4 py-8 text-paper sm:px-8 sm:py-12"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!empty) onCreate({ kind, topic: topic.trim(), seconds, style });
+          if (!empty) onCreate({ kind, topic: topic.trim(), seconds, style, voice, language });
         }}
       >
         <h1 className="sr-only">Make a video</h1>
@@ -52,6 +54,7 @@ export function CreateScreen({ costCredits, costLabel, busy, initial, onCreate }
             about
             <textarea
               value={topic}
+              dir="auto"
               onChange={(e) => setTopic(e.target.value)}
               rows={2}
               aria-describedby="topic-help"
@@ -63,6 +66,22 @@ export function CreateScreen({ costCredits, costLabel, busy, initial, onCreate }
             <select value={seconds} onChange={(e) => setSeconds(Number(e.target.value) as 15 | 30 | 60)} className={blank}>
               {lengths.map((n) => (
                 <option key={n} value={n}>{n} seconds.</option>
+              ))}
+            </select>
+          </label>{" "}
+          <label>
+            Read by{" "}
+            <select value={voice} onChange={(e) => setVoice(e.target.value as VoiceId)} className={blank}>
+              {voiceOptions.map((v) => (
+                <option key={v.value} value={v.value}>{v.label}</option>
+              ))}
+            </select>
+          </label>{" "}
+          <label>
+            in{" "}
+            <select value={language} onChange={(e) => setLanguage(e.target.value as LanguageId)} className={blank}>
+              {languageOptions.map((l) => (
+                <option key={l.value} value={l.value}>{l.label}.</option>
               ))}
             </select>
           </label>

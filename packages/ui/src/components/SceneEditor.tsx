@@ -34,7 +34,7 @@ export function SceneEditor({ scene, cost, busy, onChange }: {
       >
         <label className="grid gap-1 font-bold">
           Scene {scene.index} says
-          <textarea value={line} maxLength={300} rows={3} onChange={(e) => setLine(e.target.value)} className={field} />
+          <textarea dir="auto" value={line} maxLength={300} rows={3} onChange={(e) => setLine(e.target.value)} className={field} />
         </label>
         <Button type="submit" disabled={!changed || busy} className="justify-self-start disabled:opacity-60">
           Change the words, {cost}
