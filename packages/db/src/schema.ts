@@ -76,6 +76,8 @@ export const videos = pgTable(
     kind: text("kind").notNull(),
     style: text("style").notNull(),
     seconds: integer("seconds").notNull(),
+    voice: text("voice").notNull().default("default"),
+    language: text("language").notNull().default("en"),
     status: text("status").$type<VideoStatus>().notNull().default("making"),
     runId: text("run_id"),
     /** Key of the finished MP4 in storage. */

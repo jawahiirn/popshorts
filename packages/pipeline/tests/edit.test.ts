@@ -106,3 +106,31 @@ describe("changing one scene", () => {
     expect((await video()).status).toBe("ready");
   });
 });
+
+describe("voice and language", () => {
+  const input = { topic: "a lighthouse keeper", kind: "bedtime", style: "comic", seconds: 15 };
+  it("reach the script writer and the voice, and default for a form that does not send them", async () => {
+    await createVideo(db, "alice", input);
+    expect(await video()).toMatchObject({ voice: "default", language: "en" });
+    await db.delete(videos);
+    const id = await createVideo(db, "alice", { ...input, voice: "deep", language: "es" });
+    const seen: unknown[] = [];
+    const fake = fakeProviders();
+    await runPipeline(
+      {
+        ...deps(),
+        providers: {
+          ...fake,
+          script: { ...fake.script, write: (i) => (seen.push(i.language), fake.script.write(i)) },
+          voice: { ...fake.voice, speak: (i) => (seen.push(i.voice), fake.voice.speak(i)) },
+        },
+      },
+      id,
+    );
+    expect(seen).toEqual(["Spanish", "deep", "deep", "deep"]);
+  });
+  it("must be ones that exist", async () => {
+    await expect(createVideo(db, "alice", { ...input, voice: "robot" })).rejects.toThrow(/voice/);
+    await expect(createVideo(db, "alice", { ...input, language: "xx" })).rejects.toThrow(/language/);
+  });
+});

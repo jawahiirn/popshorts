@@ -25,7 +25,7 @@ export const doctor = schedules.task({
         problems.push(`${name} ${model}: ${e instanceof Error ? e.message : String(e)}`);
       }
     };
-    await check("script", p.script.model, () => p.script.write({ topic: "a cat", kind: "fun fact", style: "cartoon", seconds: 15, scenes: 1, wordsPerScene: 8 }));
+    await check("script", p.script.model, () => p.script.write({ topic: "a cat", kind: "fun fact", style: "cartoon", seconds: 15, scenes: 1, wordsPerScene: 8, language: "English" }));
     await check("voice", p.voice.model, () => p.voice.speak({ text: "Hello." }));
     await check("image", p.image.model, () => p.image.draw({ prompt: "a small red ball on a table", line: "A ball.", style: "cartoon" }));
     logger.log("doctor", { checked, problems });

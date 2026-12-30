@@ -27,7 +27,8 @@ export function openaiScript(f: Fetch, key: string, model: string): ScriptWriter
       const prompt = [
         `Write a ${i.seconds}-second narrated short video about: ${i.topic}`,
         `Kind: ${i.kind}. Visual style: ${i.style}.`,
-        `Exactly ${i.scenes} scenes. Each scene's "line" is what the narrator says: about ${i.wordsPerScene} words, plain spoken English, no stage directions.`,
+        `Write the "title" and every "line" in ${i.language}. Write every "imagePrompt" in English.`,
+        `Exactly ${i.scenes} scenes. Each scene's "line" is what the narrator says: about ${i.wordsPerScene} words, plain spoken language, no stage directions.`,
         `Each scene's "imagePrompt" describes one picture for that line, with no text or captions in the picture and no real people's names.`,
         `Each picture is drawn separately by an artist who sees only its own imagePrompt. So repeat, in every imagePrompt that shows them, the same full description of each recurring character (age, gender, hair, clothes) and of the setting.`,
         `Give the video a short "title".`,
@@ -118,17 +119,20 @@ export function pcmToWav(pcm: Uint8Array, rate: number): Uint8Array {
 
 const PCM_RATE = 24000; // OpenAI's "pcm" format: 24 kHz, 16-bit, mono, little-endian
 
+/** OpenAI's nearest voice to each of ours; anything else uses the configured one. */
+const openaiVoices: Record<string, string> = { storyteller: "fable", reassuring: "coral", clear: "nova", deep: "onyx", playful: "shimmer" };
+
 export function openaiVoice(f: Fetch, key: string, model: string, voice: string): VoiceMaker {
   return {
     provider: "openai",
     model,
-    async speak({ text }) {
+    async speak({ text, voice: chosen }) {
       const res = await send(f, "openai", `${API}/audio/speech`, {
         method: "POST",
         headers: headers(key),
         body: JSON.stringify({
           model,
-          voice,
+          voice: openaiVoices[chosen ?? ""] ?? voice,
           input: text,
           response_format: "pcm",
           instructions: "Narrate a short story warmly at a steady, unhurried pace. Do not add or skip words.",

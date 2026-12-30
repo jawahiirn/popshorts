@@ -25,7 +25,7 @@ describe("CreateScreen", () => {
     fireEvent.change(screen.getByLabelText(/about/), { target: { value: "a cat in a hat" } });
     fireEvent.change(screen.getByLabelText(/Tell me a/), { target: { value: "comedy" } });
     fireEvent.click(screen.getByRole("button", { name: "Make video, 10 credits" }));
-    expect(onCreate).toHaveBeenCalledWith({ kind: "comedy", topic: "a cat in a hat", seconds: 30, style: "watercolour" });
+    expect(onCreate).toHaveBeenCalledWith({ kind: "comedy", topic: "a cat in a hat", seconds: 30, style: "watercolour", voice: "storyteller", language: "en" });
   });
 
   it("recolours the stage with the kind of story", () => {

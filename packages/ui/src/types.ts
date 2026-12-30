@@ -47,6 +47,7 @@ export interface VideoView {
   kind: StoryKind;
   style: ArtStyle;
   seconds: number;
+  language?: LanguageId;
   status: VideoStatus;
   /** For example "today" or "22 December". */
   createdLabel: string;
@@ -61,7 +62,12 @@ export interface VideoView {
   editError?: string;
 }
 
+export type VoiceId = "default" | "storyteller" | "reassuring" | "clear" | "deep" | "playful";
+export type LanguageId = "en" | "es" | "fr" | "de" | "hi" | "ar";
+
 export interface CreateInput {
+  voice: VoiceId;
+  language: LanguageId;
   kind: StoryKind;
   topic: string;
   seconds: 15 | 30 | 60;
@@ -81,6 +87,24 @@ export const artStyles: { value: ArtStyle; label: string }[] = [
   { value: "watercolour", label: "Watercolour" },
   { value: "comic", label: "Comic" },
   { value: "poster", label: "Crime poster" },
+];
+
+/** The voices someone can pick. "default" is only for videos made before there was a choice. */
+export const voiceOptions: { value: VoiceId; label: string }[] = [
+  { value: "storyteller", label: "a warm storyteller" },
+  { value: "reassuring", label: "a calm woman" },
+  { value: "clear", label: "a clear British woman" },
+  { value: "deep", label: "a deep-voiced man" },
+  { value: "playful", label: "a bright, playful woman" },
+];
+
+export const languageOptions: { value: LanguageId; label: string }[] = [
+  { value: "en", label: "English" },
+  { value: "es", label: "Spanish" },
+  { value: "fr", label: "French" },
+  { value: "de", label: "German" },
+  { value: "hi", label: "Hindi" },
+  { value: "ar", label: "Arabic" },
 ];
 
 export const stepLabels: Record<StepKind, string> = {

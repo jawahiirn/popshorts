@@ -39,12 +39,21 @@ export function wordsFromAlignment(a: Alignment | null | undefined, seconds: num
   return ordered ? words : [];
 }
 
+/** ElevenLabs' standard voices (George, Sarah, Alice, Brian, Jessica); "default" uses the configured one. */
+const elevenVoices: Record<string, string> = {
+  storyteller: "JBFqnCBsd6RMkjVDRZzb",
+  reassuring: "EXAVITQu4vr4xnSDxMaL",
+  clear: "Xb7hH8MSUJpSbSDYk0k2",
+  deep: "nPczCjzI2devNBz1zQrb",
+  playful: "cgSgspJ2msm6clMCkdW9",
+};
+
 export function elevenlabsVoice(f: Fetch, key: string, model: string, voiceId: string): VoiceMaker {
   return {
     provider: "elevenlabs",
     model,
-    async speak({ text }) {
-      const res = await send(f, "elevenlabs", `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps?output_format=pcm_24000`, {
+    async speak({ text, voice }) {
+      const res = await send(f, "elevenlabs", `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(elevenVoices[voice ?? ""] ?? voiceId)}/with-timestamps?output_format=pcm_24000`, {
         method: "POST",
         headers: { "content-type": "application/json", "xi-api-key": key },
         body: JSON.stringify({ text, model_id: model }),
