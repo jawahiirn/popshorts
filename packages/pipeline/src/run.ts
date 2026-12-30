@@ -123,7 +123,7 @@ async function handle(deps: PipelineDeps, videoId: string, kind: StepKind, scene
       const count = sceneCountFor[video.seconds as 15 | 30 | 60];
       const out = await providers.script.write({
         topic: video.topic, kind: video.kind, style: video.style, seconds: video.seconds, scenes: count,
-        wordsPerScene: wordBudget(video.seconds / count),
+        wordsPerScene: wordBudget(video.seconds / count, video.language),
         language: languageNames[isLanguage(video.language) ? video.language : "en"],
       });
       if (out.scenes.length !== count || out.scenes.some((s) => !s.line.trim())) {

@@ -27,9 +27,9 @@ export function isSeconds(n: number): n is Seconds {
   return n === 15 || n === 30 || n === 60;
 }
 
-/** About 2.5 spoken words a second. */
-export function wordBudget(sceneSeconds: number): number {
-  return Math.max(3, Math.round(sceneSeconds * 2.5));
+/** About 2.5 spoken words a second. Arabic words are longer: a measured story ran at 1.4. */
+export function wordBudget(sceneSeconds: number, language = "en"): number {
+  return Math.max(3, Math.round(sceneSeconds * (language === "ar" ? 1.4 : 2.5)));
 }
 
 const key = (s: StepRef) => `${s.kind}:${s.scene ?? 0}`;
