@@ -15,6 +15,13 @@
       "when": 1798443256370,
       "tag": "0001_green_scourge",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798645743408,
+      "tag": "0002_gray_hulk",
+      "breakpoints": true
     }
   ]
 }

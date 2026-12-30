@@ -4,6 +4,7 @@ import { stepKinds } from "@popshorts/core";
 import type { ErrorClass } from "@popshorts/core";
 import { and, eq } from "drizzle-orm";
 import { settle } from "./credits";
+import { revertEdit } from "./edit";
 
 /** Longer than the task may run (25 minutes), so a video this quiet has no job working on it. */
 export const STUCK_AFTER_MS = 30 * 60_000;
@@ -14,6 +15,8 @@ export const STUCK_AFTER_MS = 30 * 60_000;
  * Does nothing to a finished video. Returns true if it changed anything.
  */
 export async function abandonVideo(db: Db, videoId: string, errorClass: ErrorClass, message: string): Promise<boolean> {
+  // A finished video that was only having a scene changed goes back to how it was.
+  if (await revertEdit(db, videoId, "The change did not work. Your video is as it was, and nothing was charged.")) return true;
   const changed = await db.transaction(async (tx) => {
     const [video] = await tx
       .update(videos)

@@ -1,6 +1,23 @@
 import { boolean, index, integer, jsonb, pgTable, real, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import type { CaptionWord, StepKind, StepStatus, VideoStatus } from "@popshorts/core";
 
+/** A scene change that is being made: enough to put the finished video back if it does not work. */
+export interface SceneEdit {
+  id: string;
+  scene: number;
+  /** Credits taken for it, given back if it fails. */
+  charged: number;
+  before: {
+    line: string;
+    imagePrompt: string | null;
+    imageKey: string | null;
+    imageMime: string | null;
+    audioKey: string | null;
+    seconds: number | null;
+    words: CaptionWord[] | null;
+  };
+}
+
 // Better Auth's tables (default names and columns).
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -63,6 +80,9 @@ export const videos = pgTable(
     runId: text("run_id"),
     /** Key of the finished MP4 in storage. */
     outputKey: text("output_key"),
+    edit: jsonb("edit").$type<SceneEdit>(),
+    /** Why the last scene change did not happen; cleared by the next one. */
+    editError: text("edit_error"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -118,6 +138,8 @@ export const creditLedger = pgTable(
     userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
     videoId: uuid("video_id").notNull(),
     amount: integer("amount").notNull(),
+    /** What it was for: a new video (or its retry), or a change to one scene. Each has its own hourly limit. */
+    reason: text("reason").$type<"video" | "edit">().notNull().default("video"),
     /** Estimated spend in US dollars; only on rows that take credits. */
     costUsd: real("cost_usd").notNull().default(0),
     createdAt: timestamp("created_at").notNull().defaultNow(),

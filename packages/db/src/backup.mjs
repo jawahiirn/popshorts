@@ -27,7 +27,9 @@ export async function load(query, data) {
   const counts = {};
   for (const t of tables) {
     for (const row of data.tables[t] ?? []) {
-      await query(`insert into "${t}" select * from json_populate_record(null::"${t}", $1::json)`, [JSON.stringify(row)]);
+      // Only the columns the backup has, so an older one gets the defaults for columns added since.
+      const columns = Object.keys(row).map((c) => `"${c.replaceAll('"', "")}"`).join(", ");
+      await query(`insert into "${t}" (${columns}) select ${columns} from json_populate_record(null::"${t}", $1::json)`, [JSON.stringify(row)]);
     }
     const { rows } = await query(`select count(*)::int as n from "${t}"`);
     counts[t] = rows[0].n;

@@ -9,7 +9,7 @@ import { LimitReached, createVideo, creditBalance, prepareRetry, runPipeline, se
 import type { PipelineDeps, Spender } from "../src";
 
 let db: Db;
-const limits = { freeCredits: 12, dailyCapUsd: 100, videosPerHour: 100 };
+const limits = { freeCredits: 12, dailyCapUsd: 100, videosPerHour: 100, editsPerHour: 100 };
 const spender = (over: Partial<Spender> = {}): Spender => ({ limits, real: false, unlimited: false, ...over });
 const input = { topic: "a lighthouse keeper", kind: "bedtime", style: "comic", seconds: 15 }; // 5 credits
 const deps = (fail = false): PipelineDeps => ({
@@ -91,7 +91,7 @@ describe("limits", () => {
   });
   it("come from the environment, and ignore nonsense", () => {
     expect(limitsFrom({})).toEqual(defaultLimits);
-    expect(limitsFrom({ FREE_CREDITS: "0", DAILY_SPEND_CAP_USD: "2.5", VIDEOS_PER_HOUR: "abc" })).toEqual({ freeCredits: 0, dailyCapUsd: 2.5, videosPerHour: 6 });
+    expect(limitsFrom({ FREE_CREDITS: "0", DAILY_SPEND_CAP_USD: "2.5", VIDEOS_PER_HOUR: "abc" })).toEqual({ freeCredits: 0, dailyCapUsd: 2.5, videosPerHour: 6, editsPerHour: 20 });
   });
 });
 
