@@ -200,11 +200,17 @@ describe("keyboard", () => {
 });
 
 describe("signed-out and message pages", () => {
+  it("puts the given action in the header as a link", async () => {
+    const { container } = render(<AppShell nav={[]} credits="" action={{ label: "Sign in", href: "/sign-in" }}>x</AppShell>);
+    expect(within(screen.getByRole("banner")).getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/sign-in");
+    expect(await violations(container)).toEqual([]);
+  });
   const demo = { src: "/demo/a.mp4", poster: "/demo/a.jpg", title: "A story", prompt: "a small boat", detail: "Bedtime story, 15 seconds" };
   it("shows real videos, the cost of signing up, a way to pause and a link to privacy, with no axe violations", async () => {
     vi.spyOn(window.HTMLMediaElement.prototype, "play").mockResolvedValue();
     const { container } = render(<MarketingScreen signInHref="/sign-in" privacyHref="/privacy" demos={[demo]} freeCredits={30} note="Sample videos for now." />);
-    expect(screen.getAllByRole("link", { name: "Sign in to make a video, 30 free credits" })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: "Sign in to make a video, 30 free credits" })).toHaveLength(1);
+    expect(screen.queryByRole("heading", { name: "Your turn. What happens?" })).toBeNull();
     expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Turn sound on" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe("/privacy");
