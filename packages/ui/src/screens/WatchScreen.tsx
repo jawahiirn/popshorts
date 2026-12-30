@@ -3,25 +3,33 @@ import type { VideoView } from "../types";
 import { storyKinds, artStyles } from "../types";
 import { Button, ButtonLink } from "../components/Button";
 import { SampleFrame } from "../components/SampleFrame";
+import { SceneEditor } from "../components/SceneEditor";
+import type { SceneChangeInput } from "../components/SceneEditor";
 
 /** The player is a slot: the web app puts the Remotion Player in it. */
-export function WatchScreen({ video, player, onDownload, createHref, currentScene, onPickScene }: {
+export function WatchScreen({ video, player, onDownload, createHref, currentScene, onPickScene, onEditScene, editCost = "1 credit", editBusy }: {
   video: VideoView;
   player: ReactNode;
   onDownload?: () => void;
   createHref: string;
   currentScene?: number;
   onPickScene?: (index: number) => void;
+  /** When given, the picked scene can be changed. */
+  onEditScene?: (index: number, change: SceneChangeInput) => void;
+  editCost?: string;
+  editBusy?: boolean;
 }) {
   const kind = storyKinds.find((k) => k.value === video.kind)?.label ?? video.kind;
   const style = artStyles.find((s) => s.value === video.style)?.label.toLowerCase() ?? video.style;
+  const picked = video.scenes.find((s) => s.index === currentScene);
   return (
     <main data-story={video.kind} className="on-field bg-field px-4 py-8 text-paper sm:px-8 sm:py-12">
-      <div className="mx-auto grid max-w-5xl items-center gap-8 md:grid-cols-[22rem_1fr]">
+      <div className="mx-auto grid max-w-5xl items-start gap-8 md:grid-cols-[22rem_1fr]">
         <div className="mx-auto aspect-[9/16] w-full max-w-64 overflow-hidden rounded-block border-3 border-paper bg-ink md:max-w-none">{player}</div>
         <div>
           <h1 className="text-display font-extrabold [font-stretch:80%]">{video.title}</h1>
           <p className="mt-2">{kind[0].toUpperCase() + kind.slice(1)}, {style}, {video.seconds} seconds.</p>
+          {video.editError ? <p role="alert" className="mt-4 rounded-block bg-paper p-3 font-bold text-ink">{video.editError}</p> : null}
           <div className="mt-6 flex flex-wrap gap-3">
             {onDownload ? <Button tone="accent" onClick={onDownload}>Download MP4</Button> : null}
             <ButtonLink href={createHref} className="border-paper bg-transparent text-paper">Make another</ButtonLink>
@@ -46,6 +54,9 @@ export function WatchScreen({ video, player, onDownload, createHref, currentScen
               </li>
             ))}
           </ul>
+          {onEditScene && picked ? (
+            <SceneEditor key={`${picked.id}:${picked.line}`} scene={picked} cost={editCost} busy={editBusy} onChange={(change) => onEditScene(picked.index, change)} />
+          ) : null}
         </div>
       </div>
     </main>
