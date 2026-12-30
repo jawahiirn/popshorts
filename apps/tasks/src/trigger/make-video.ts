@@ -36,7 +36,7 @@ export const makeVideo = task({
         db,
         storage: r2Storage(),
         providers,
-        renderer: { render: ({ scenes }) => renderStory(scenes, (p) => logger.log(`render ${p}%`)) },
+        renderer: { render: (story) => renderStory(story, (p) => logger.log(`render ${p}%`)) },
         log: (message, data) => logger.log(message, data),
       },
       payload.videoId,

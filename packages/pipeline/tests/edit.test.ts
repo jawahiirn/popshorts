@@ -134,3 +134,21 @@ describe("voice and language", () => {
     await expect(createVideo(db, "alice", { ...input, language: "xx" })).rejects.toThrow(/language/);
   });
 });
+
+describe("caption look and music", () => {
+  const input = { topic: "a lighthouse keeper", kind: "bedtime", style: "comic", seconds: 15 };
+  it("reach the renderer, with a music file only when music was asked for", async () => {
+    const seen: { captionLook: string; musicUrl?: string }[] = [];
+    const watching = { ...deps(), renderer: { render: async (s: { captionLook: string; musicUrl?: string }) => (seen.push(s), new Uint8Array([1])) } };
+    await runPipeline(watching, await createVideo(db, "alice", input));
+    const id = await createVideo(db, "alice", { ...input, captions: "bar", music: "calm" });
+    await runPipeline(watching, id);
+    expect(seen[0]).toMatchObject({ captionLook: "boxes", musicUrl: undefined });
+    expect(seen[1].captionLook).toBe("bar");
+    expect((await storage.get(`videos/${id}/music.wav`)).length).toBeGreaterThan(44);
+  });
+  it("must be ones that exist", async () => {
+    await expect(createVideo(db, "alice", { ...input, captions: "wavy" })).rejects.toThrow(/caption/);
+    await expect(createVideo(db, "alice", { ...input, music: "rock" })).rejects.toThrow(/music/);
+  });
+});
