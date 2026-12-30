@@ -201,3 +201,27 @@ describe("narration loudness", () => {
     expect(read(normalisePcm(pcm(10, -10)))).toEqual([40, -40]);
   });
 });
+
+describe("voice and language choices", () => {
+  it("reads with the chosen voice, and with the configured one for older videos", async () => {
+    const urls: string[] = [];
+    const f = (async (url: string) => {
+      urls.push(url);
+      return json({ audio_base64: Buffer.alloc(48000).toString("base64") });
+    }) as never;
+    const voice = elevenlabsVoice(f, "k", "m", "configured");
+    await voice.speak({ text: "Hi", voice: "storyteller" });
+    await voice.speak({ text: "Hi", voice: "default" });
+    expect(urls[0]).toContain("/JBFqnCBsd6RMkjVDRZzb/");
+    expect(urls[1]).toContain("/configured/");
+  });
+  it("asks for the story in the chosen language and the pictures in English", async () => {
+    let sent = "";
+    const f = (async (_url: string, init: { body: string }) => {
+      sent = init.body;
+      return json({ choices: [{ message: { content: JSON.stringify({ title: "t", scenes: [] }) } }] });
+    }) as never;
+    await openaiScript(f, "k", "m").write({ topic: "x", kind: "comedy", style: "comic", seconds: 15, scenes: 3, wordsPerScene: 12, language: "Arabic" });
+    expect(JSON.parse(sent).messages[0].content).toMatch(/every \\?"line\\?" in Arabic.*"imagePrompt" in English/);
+  });
+});
