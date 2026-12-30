@@ -4,6 +4,7 @@ import { scenes, steps, videos } from "@popshorts/db";
 import { ProviderError } from "@popshorts/providers";
 import { and, asc, eq } from "drizzle-orm";
 import { settle } from "./credits";
+import { revertEdit } from "./edit";
 import type { PipelineDeps, RenderScene } from "./types";
 
 type StepRow = typeof steps.$inferSelect;
@@ -57,7 +58,16 @@ export async function runPipeline(deps: PipelineDeps, videoId: string): Promise<
 
   const finalRows = await db.select().from(steps).where(eq(steps.videoId, videoId));
   const status = videoStatus(finalRows.map((r) => ({ kind: r.kind, scene: r.scene, status: r.status })));
-  await db.update(videos).set({ status, updatedAt: new Date() }).where(eq(videos.id, videoId));
+  // A failed scene change never costs the finished video.
+  if (status === "failed") {
+    const bad = finalRows.find((r) => r.status === "failed");
+    const why = bad?.errorClass === "rejected" ? "The safety filter turned down the change." : "The change did not work.";
+    if (await revertEdit(db, videoId, `${why} Your video is as it was, and nothing was charged.`)) {
+      log("change undone", { videoId });
+      return "ready";
+    }
+  }
+  await db.update(videos).set({ status, updatedAt: new Date(), ...(status === "ready" ? { edit: null } : {}) }).where(eq(videos.id, videoId));
   if (status === "failed") await settle(db, videoId);
   log("pipeline finished", { videoId, status });
   return status;
@@ -95,6 +105,9 @@ async function execute(deps: PipelineDeps, videoId: string, row: StepRow, log: N
   }
 }
 
+/** A scene change writes new files, so the old ones are still there if it has to be undone. */
+const fileTag = (video: typeof videos.$inferSelect) => (video.edit ? `-${video.edit.id.slice(0, 8)}` : "");
+
 async function handle(deps: PipelineDeps, videoId: string, kind: StepKind, sceneNo: number | null): Promise<{ provider: string; model: string }> {
   const { db, storage, providers } = deps;
   const [video] = await db.select().from(videos).where(eq(videos.id, videoId));
@@ -122,7 +135,7 @@ async function handle(deps: PipelineDeps, videoId: string, kind: StepKind, scene
     case "voice": {
       const s = await sceneRow();
       const out = await providers.voice.speak({ text: s.line });
-      const key = `videos/${videoId}/scene-${s.index}.wav`;
+      const key = `videos/${videoId}/scene-${s.index}${fileTag(video)}.wav`;
       await storage.put(key, out.audio, out.mime);
       const words = out.words?.length ? out.words : null; // real timings replace any earlier even ones
       await db.update(scenes).set({ audioKey: key, seconds: out.seconds, words }).where(eq(scenes.id, s.id));
@@ -132,7 +145,7 @@ async function handle(deps: PipelineDeps, videoId: string, kind: StepKind, scene
       const s = await sceneRow();
       const out = await providers.image.draw({ prompt: s.imagePrompt ?? s.line, line: s.line, style: video.style });
       const ext = out.mime === "image/svg+xml" ? "svg" : out.mime === "image/png" ? "png" : "jpg";
-      const key = `videos/${videoId}/scene-${s.index}.${ext}`;
+      const key = `videos/${videoId}/scene-${s.index}${fileTag(video)}.${ext}`;
       await storage.put(key, out.bytes, out.mime);
       await db.update(scenes).set({ imageKey: key, imageMime: out.mime }).where(eq(scenes.id, s.id));
       return providers.image;

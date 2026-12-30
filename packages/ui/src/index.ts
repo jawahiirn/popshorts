@@ -15,3 +15,5 @@ export { MarketingScreen } from "./screens/MarketingScreen";
 export type { DemoVideo } from "./screens/MarketingScreen";
 export { PrivacyScreen } from "./screens/PrivacyScreen";
 export { MessageScreen } from "./screens/MessageScreen";
+export { SceneEditor } from "./components/SceneEditor";
+export type { SceneChangeInput } from "./components/SceneEditor";

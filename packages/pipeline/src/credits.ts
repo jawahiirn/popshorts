@@ -1,4 +1,4 @@
-import { estimateCostUsd, videoCredits } from "@popshorts/core";
+import { editCredits, estimateCostUsd, estimateEditCostUsd, videoCredits } from "@popshorts/core";
 import type { Limits, Seconds } from "@popshorts/core";
 import { creditLedger, videos } from "@popshorts/db";
 import type { Db } from "@popshorts/db";
@@ -28,33 +28,48 @@ export async function creditBalance(db: Db | Tx, userId: string, limits: Limits)
   return limits.freeCredits + row.total;
 }
 
-/** Takes the credits for one run of a video, or throws LimitReached. Call inside the transaction that starts it. */
-export async function reserve(tx: Tx, userId: string, videoId: string, seconds: Seconds, who: Spender): Promise<void> {
+interface Charge {
+  reason: "video" | "edit";
+  price: number;
+  cost: number;
+}
+
+/** Records one charge, or throws LimitReached. */
+async function take(tx: Tx, userId: string, videoId: string, who: Spender, { reason, price, cost }: Charge): Promise<void> {
   await lock(tx);
   const now = who.now ?? new Date();
-  const price = videoCredits[seconds];
 
   const [hour] = await tx
     .select({ n: sql<number>`count(*)`.mapWith(Number) })
     .from(creditLedger)
-    .where(and(eq(creditLedger.userId, userId), lt(creditLedger.amount, 0), gte(creditLedger.createdAt, new Date(now.getTime() - 3_600_000))));
-  if (hour.n >= who.limits.videosPerHour) {
-    throw new LimitReached(`You have started ${hour.n} videos in the last hour, which is the limit. Try again later.`);
+    .where(and(eq(creditLedger.userId, userId), eq(creditLedger.reason, reason), lt(creditLedger.amount, 0), gte(creditLedger.createdAt, new Date(now.getTime() - 3_600_000))));
+  if (hour.n >= (reason === "video" ? who.limits.videosPerHour : who.limits.editsPerHour)) {
+    throw new LimitReached(`You have ${reason === "video" ? "started" : "made"} ${hour.n} ${reason === "video" ? "videos" : "changes"} in the last hour, which is the limit. Try again later.`);
   }
 
   if (!who.unlimited) {
     const left = await creditBalance(tx, userId, who.limits);
-    if (left < price) throw new LimitReached(`This video needs ${price} credits and you have ${Math.max(0, left)}.`);
+    if (left < price) throw new LimitReached(`This ${reason === "video" ? "video" : "change"} needs ${price} ${price === 1 ? "credit" : "credits"} and you have ${Math.max(0, left)}.`);
   }
 
-  const cost = estimateCostUsd(seconds, who.real);
   const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const [day] = await tx.select({ total: sum(creditLedger.costUsd) }).from(creditLedger).where(gte(creditLedger.createdAt, today));
   if (day.total + cost > who.limits.dailyCapUsd + 1e-6) {
     throw new LimitReached("PopShorts has reached its spending limit for today. Nothing was charged. Try again tomorrow.");
   }
 
-  await tx.insert(creditLedger).values({ userId, videoId, amount: -price, costUsd: cost, createdAt: now });
+  await tx.insert(creditLedger).values({ userId, videoId, reason, amount: -price, costUsd: cost, createdAt: now });
+}
+
+/** Takes the credits for one run of a video, or throws LimitReached. Call inside the transaction that starts it. */
+export async function reserve(tx: Tx, userId: string, videoId: string, seconds: Seconds, who: Spender): Promise<void> {
+  await take(tx, userId, videoId, who, { reason: "video", price: videoCredits[seconds], cost: estimateCostUsd(seconds, who.real) });
+}
+
+/** The same for one scene change. Returns the credits taken. */
+export async function reserveEdit(tx: Tx, userId: string, videoId: string, who: Spender): Promise<number> {
+  await take(tx, userId, videoId, who, { reason: "edit", price: editCredits, cost: estimateEditCostUsd(who.real) });
+  return editCredits;
 }
 
 /** Credits this video currently holds (0 when never charged or already given back). */
