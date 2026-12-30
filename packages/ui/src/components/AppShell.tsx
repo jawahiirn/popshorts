@@ -8,9 +8,11 @@ export interface NavItem {
 }
 
 /** The page frame: wordmark, two destinations, credits. */
-export function AppShell({ nav, credits, banner, children }: {
+export function AppShell({ nav, credits, action, banner, children }: {
   nav: NavItem[];
   credits: string;
+  /** The one thing to do from any page, such as signing in. A yellow button at the top right. */
+  action?: NavItem;
   /** For example "Sample data" while screens are not connected yet. */
   banner?: string;
   children: ReactNode;
@@ -35,6 +37,11 @@ export function AppShell({ nav, credits, banner, children }: {
           ))}
         </nav>
         <span className="ml-auto sm:ml-0">{credits}</span>
+        {action ? (
+          <Link href={action.href} className="ml-auto inline-flex min-h-11 items-center rounded-block border-3 border-ink bg-accent px-4 font-bold text-ink">
+            {action.label}
+          </Link>
+        ) : null}
       </header>
       {children}
     </div>
