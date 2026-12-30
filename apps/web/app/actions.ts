@@ -22,7 +22,7 @@ async function markStartFailed(db: Db, videoId: string) {
   await abandonVideo(db, videoId, "config", "The background worker could not be started");
 }
 
-export async function createVideoAction(input: { topic: string; kind: string; style: string; seconds: number; voice?: string; language?: string }): Promise<ActionResult<{ id: string }>> {
+export async function createVideoAction(input: { topic: string; kind: string; style: string; seconds: number; voice?: string; language?: string; captions?: string; music?: string }): Promise<ActionResult<{ id: string }>> {
   const user = await requireUser();
   const db = getDb();
   try {

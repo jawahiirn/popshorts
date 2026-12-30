@@ -1,4 +1,4 @@
-import { planSteps, isLanguage, isSeconds, isVoice, sceneCountFor } from "@popshorts/core";
+import { planSteps, isCaptionLook, isLanguage, isMusicMood, isSeconds, isVoice, sceneCountFor } from "@popshorts/core";
 import type { Seconds } from "@popshorts/core";
 import { scenes, steps, videos } from "@popshorts/db";
 import type { Db } from "@popshorts/db";
@@ -16,6 +16,8 @@ export interface NewVideo {
   seconds: number;
   voice?: string;
   language?: string;
+  captions?: string;
+  music?: string;
 }
 
 export class InvalidInput extends Error {}
@@ -31,7 +33,11 @@ export function validateNewVideo(input: NewVideo): NewVideo {
   const language = input.language ?? "en";
   if (!isVoice(voice)) throw new InvalidInput("Pick a voice.");
   if (!isLanguage(language)) throw new InvalidInput("Pick a language.");
-  return { ...input, topic, voice, language };
+  const captions = input.captions ?? "boxes";
+  const music = input.music ?? "none";
+  if (!isCaptionLook(captions)) throw new InvalidInput("Pick a caption look.");
+  if (!isMusicMood(music)) throw new InvalidInput("Pick the music.");
+  return { ...input, topic, voice, language, captions, music };
 }
 
 /**
@@ -44,7 +50,7 @@ export async function createVideo(db: Db, ownerId: string, raw: NewVideo, spende
   return db.transaction(async (tx) => {
     const [video] = await tx
       .insert(videos)
-      .values({ ownerId, title: input.topic.slice(0, 60), topic: input.topic, kind: input.kind, style: input.style, seconds: input.seconds, voice: input.voice, language: input.language })
+      .values({ ownerId, title: input.topic.slice(0, 60), topic: input.topic, kind: input.kind, style: input.style, seconds: input.seconds, voice: input.voice, language: input.language, captions: input.captions, music: input.music })
       .returning({ id: videos.id });
     if (spender) await reserve(tx, ownerId, video.id, input.seconds as Seconds, spender);
     await tx.insert(steps).values(planSteps(count).map((s) => ({ videoId: video.id, kind: s.kind, scene: s.scene })));

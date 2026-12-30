@@ -3,7 +3,7 @@ import path from "node:path";
 import { readFile, rm } from "node:fs/promises";
 import { bundle } from "@remotion/bundler";
 import { ensureBrowser, renderMedia, selectComposition } from "@remotion/renderer";
-import type { RenderScene } from "@popshorts/pipeline";
+import type { Renderer } from "@popshorts/pipeline";
 
 // Bundling takes about 11 s, so a container that renders twice does it once.
 let bundled: Promise<string> | undefined;
@@ -13,10 +13,10 @@ function serveUrl(): Promise<string> {
 }
 
 /** Renders scenes to an H.264 MP4, 1080x1920 at 30 fps, with Remotion inside the task. */
-export async function renderStory(scenes: RenderScene[], onProgress?: (percent: number) => void): Promise<Uint8Array> {
+export async function renderStory(story: Parameters<Renderer["render"]>[0], onProgress?: (percent: number) => void): Promise<Uint8Array> {
   await ensureBrowser();
   const url = await serveUrl();
-  const inputProps = { scenes };
+  const inputProps = { ...story };
   const composition = await selectComposition({ serveUrl: url, id: "StoryVideo", inputProps });
   const output = path.join(os.tmpdir(), `story-${Date.now()}-${Math.random().toString(36).slice(2)}.mp4`);
   let last = -1;

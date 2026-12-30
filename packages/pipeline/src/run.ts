@@ -1,10 +1,11 @@
-import { backoffMs, isLanguage, languageNames, runnable, sceneCountFor, shouldRetry, videoStatus, wordBudget } from "@popshorts/core";
+import { backoffMs, isCaptionLook, isLanguage, isMusicMood, languageNames, runnable, sceneCountFor, shouldRetry, videoStatus, wordBudget } from "@popshorts/core";
 import type { ErrorClass, StepKind, StepState, VideoStatus } from "@popshorts/core";
 import { scenes, steps, videos } from "@popshorts/db";
 import { ProviderError } from "@popshorts/providers";
 import { and, asc, eq } from "drizzle-orm";
 import { settle } from "./credits";
 import { revertEdit } from "./edit";
+import { musicWav } from "./music";
 import type { PipelineDeps, RenderScene } from "./types";
 
 type StepRow = typeof steps.$inferSelect;
@@ -174,7 +175,15 @@ async function handle(deps: PipelineDeps, videoId: string, kind: StepKind, scene
           audioUrl: await storage.signedUrl(s.audioKey, 3600),
         });
       }
-      const mp4 = await deps.renderer.render({ scenes: input });
+      let musicUrl: string | undefined;
+      if (isMusicMood(video.music) && video.music !== "none") {
+        const length = input.reduce((n, s) => n + s.seconds, 0);
+        const musicKey = `videos/${videoId}/music.wav`;
+        await storage.put(musicKey, musicWav(video.music, length), "audio/wav");
+        musicUrl = await storage.signedUrl(musicKey, 3600);
+      }
+      const captionLook = isCaptionLook(video.captions) ? video.captions : "boxes";
+      const mp4 = await deps.renderer.render({ scenes: input, captionLook, musicUrl });
       const key = `videos/${videoId}/final.mp4`;
       await storage.put(key, mp4, "video/mp4");
       await db.update(videos).set({ outputKey: key }).where(eq(videos.id, videoId));

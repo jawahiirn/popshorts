@@ -1,4 +1,4 @@
-import type { CaptionWord } from "@popshorts/core";
+import type { CaptionLook, CaptionWord } from "@popshorts/core";
 import type { Db } from "@popshorts/db";
 import type { Providers } from "@popshorts/providers";
 import type { Storage } from "@popshorts/storage";
@@ -17,7 +17,7 @@ export interface RenderScene {
 
 /** Turns scenes into an MP4. The real one is Remotion inside a Trigger.dev task. */
 export interface Renderer {
-  render(input: { scenes: RenderScene[] }): Promise<Uint8Array>;
+  render(input: { scenes: RenderScene[]; captionLook: CaptionLook; musicUrl?: string }): Promise<Uint8Array>;
 }
 
 export interface PipelineDeps {
