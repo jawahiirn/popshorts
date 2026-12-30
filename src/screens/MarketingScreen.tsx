@@ -136,13 +136,6 @@ export function MarketingScreen({ signInHref, privacyHref, demos, freeCredits, n
         </ul>
       </section>
 
-      <section data-story="thriller" className="on-field bg-field px-4 py-12 text-paper sm:px-8">
-        <div className="mx-auto max-w-5xl">
-          <h2 className="text-2xl font-extrabold [font-stretch:80%]">Your turn. What happens?</h2>
-          <ButtonLink href={signInHref} tone="accent" className="mt-5">{cta}</ButtonLink>
-        </div>
-      </section>
-
       <footer className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t-3 border-ink px-4 py-5 sm:px-8">
         <span className="font-extrabold [font-stretch:75%]">PopShorts</span>
         <span className="flex-1 text-soft">A pet project.</span>
