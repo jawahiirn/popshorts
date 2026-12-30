@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { artStyles, languageOptions, storyKinds, voiceOptions } from "../types";
-import type { ArtStyle, CreateInput, LanguageId, StoryKind, VoiceId } from "../types";
+import { artStyles, captionOptions, languageOptions, musicOptions, storyKinds, voiceOptions } from "../types";
+import type { ArtStyle, CaptionLookId, CreateInput, LanguageId, MusicId, StoryKind, VoiceId } from "../types";
 import { SampleFrame } from "../components/SampleFrame";
 import { Button } from "../components/Button";
 
@@ -27,6 +27,8 @@ export function CreateScreen({ costCredits, costLabel, busy, initial, onCreate }
   const [style, setStyle] = useState<ArtStyle>(initial?.style ?? "watercolour");
   const [voice, setVoice] = useState<VoiceId>(initial?.voice ?? "storyteller");
   const [language, setLanguage] = useState<LanguageId>(initial?.language ?? "en");
+  const [captions, setCaptions] = useState<CaptionLookId>(initial?.captions ?? "boxes");
+  const [music, setMusic] = useState<MusicId>(initial?.music ?? "none");
   const empty = topic.trim().length === 0;
   const cost = typeof costCredits === "number" ? costCredits : costCredits[seconds];
 
@@ -37,7 +39,7 @@ export function CreateScreen({ costCredits, costLabel, busy, initial, onCreate }
         className="on-field bg-field px-4 py-8 text-paper sm:px-8 sm:py-12"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!empty) onCreate({ kind, topic: topic.trim(), seconds, style, voice, language });
+          if (!empty) onCreate({ kind, topic: topic.trim(), seconds, style, voice, language, captions, music });
         }}
       >
         <h1 className="sr-only">Make a video</h1>
@@ -84,6 +86,24 @@ export function CreateScreen({ costCredits, costLabel, busy, initial, onCreate }
                 <option key={l.value} value={l.value}>{l.label}.</option>
               ))}
             </select>
+          </label>{" "}
+          <label>
+            With{" "}
+            <select value={captions} onChange={(e) => setCaptions(e.target.value as CaptionLookId)} className={blank}>
+              {captionOptions.map((c) => (
+                <option key={c.value} value={c.value}>{c.label}</option>
+              ))}
+            </select>{" "}
+            captions
+          </label>{" "}
+          <label>
+            and{" "}
+            <select value={music} onChange={(e) => setMusic(e.target.value as MusicId)} className={blank}>
+              {musicOptions.map((m) => (
+                <option key={m.value} value={m.value}>{m.label}</option>
+              ))}
+            </select>{" "}
+            music.
           </label>
         </div>
         <div className="mx-auto mt-6 flex max-w-4xl flex-wrap items-center justify-between gap-4">
