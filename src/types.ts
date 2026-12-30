@@ -57,6 +57,8 @@ export interface VideoView {
   scenes: SceneView[];
   steps: StepSummaryView[];
   failure?: FailureView;
+  /** Why the last change to a scene did not happen. */
+  editError?: string;
 }
 
 export interface CreateInput {
