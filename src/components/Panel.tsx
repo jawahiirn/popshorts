@@ -56,12 +56,13 @@ export function Panel({ scene, style, editableLine, onEditLine }: {
           <textarea
             aria-label={`Scene ${scene.index} wording`}
             defaultValue={scene.line}
+            dir="auto"
             rows={3}
             onBlur={(e) => onEditLine?.(scene.id, e.currentTarget.value)}
             className="mt-1 w-full resize-none rounded-block border-3 border-ink bg-accent p-2 font-bold"
           />
         ) : (
-          <p className="font-bold">{scene.line}</p>
+          <p dir="auto" className="font-bold">{scene.line}</p>
         )}
       </div>
     </li>
