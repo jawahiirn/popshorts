@@ -65,7 +65,12 @@ export interface VideoView {
 export type VoiceId = "default" | "storyteller" | "reassuring" | "clear" | "deep" | "playful";
 export type LanguageId = "en" | "es" | "fr" | "de" | "hi" | "ar";
 
+export type CaptionLookId = "boxes" | "outline" | "bar";
+export type MusicId = "none" | "calm" | "bright" | "tense";
+
 export interface CreateInput {
+  captions: CaptionLookId;
+  music: MusicId;
   voice: VoiceId;
   language: LanguageId;
   kind: StoryKind;
@@ -105,6 +110,19 @@ export const languageOptions: { value: LanguageId; label: string }[] = [
   { value: "de", label: "German" },
   { value: "hi", label: "Hindi" },
   { value: "ar", label: "Arabic" },
+];
+
+export const captionOptions: { value: CaptionLookId; label: string }[] = [
+  { value: "boxes", label: "boxed" },
+  { value: "outline", label: "outlined" },
+  { value: "bar", label: "subtitle bar" },
+];
+
+export const musicOptions: { value: MusicId; label: string }[] = [
+  { value: "none", label: "no" },
+  { value: "calm", label: "calm" },
+  { value: "bright", label: "bright" },
+  { value: "tense", label: "tense" },
 ];
 
 export const stepLabels: Record<StepKind, string> = {
