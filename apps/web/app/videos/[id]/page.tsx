@@ -5,6 +5,7 @@ import { VideoClient } from "../../../components/VideoClient";
 import { getDb } from "../../../lib/db";
 import { requireUser } from "../../../lib/session";
 import { sign } from "../../../lib/storage";
+import { spenderFor } from "../../../lib/spender";
 import { toVideoView } from "../../../lib/view";
 
 export const metadata = { title: "Video | PopShorts" };
@@ -16,5 +17,5 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   await expireStuck(getDb(), user.id, id);
   const got = await getVideoFor(getDb(), user.id, id); // someone else's video looks the same as none
   if (!got) notFound();
-  return <VideoClient initial={await toVideoView(got.video, got.scenes, got.steps, sign)} />;
+  return <VideoClient initial={await toVideoView(got.video, got.scenes, got.steps, sign)} unlimited={spenderFor(user.email).unlimited} />;
 }

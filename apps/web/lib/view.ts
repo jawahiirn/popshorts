@@ -117,6 +117,7 @@ export async function toVideoView(video: VideoRow, sceneRows: SceneRow[], stepRo
     status: video.status,
     createdLabel: dateLabel(video.createdAt),
     thumbnailUrl: video.status === "ready" ? firstScene?.imageUrl : undefined,
+    editError: video.editError ?? undefined,
     videoUrl: video.status === "ready" && video.outputKey ? await sign(video.outputKey) : undefined,
     scenes: sceneViews,
     steps: summaries,

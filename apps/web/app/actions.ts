@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { InvalidInput, LimitReached, abandonVideo, createVideo, editSceneLine, expireStuck, prepareRetry } from "@popshorts/pipeline";
+import { InvalidInput, LimitReached, abandonVideo, createVideo, editScene, editSceneLine, expireStuck, prepareRetry } from "@popshorts/pipeline";
 import { deleteVideoFor, getVideoFor, videos } from "@popshorts/db";
 import type { Db } from "@popshorts/db";
 import { eq } from "drizzle-orm";
@@ -58,6 +58,26 @@ export async function retryVideoAction(id: string, edit?: { sceneIndex: number; 
     await db.update(videos).set({ runId }).where(eq(videos.id, id));
   } catch {
     await markStartFailed(db, id);
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Change one scene of a finished video. Only what depends on the change is made again. */
+export async function editSceneAction(id: string, sceneIndex: number, change: { line?: string; redraw?: boolean; picture?: string }): Promise<ActionResult<object>> {
+  const user = await requireUser();
+  const db = getDb();
+  try {
+    if (!(await editScene(db, user.id, id, sceneIndex, change, spenderFor(user.email)))) return { ok: false, error: "There is nothing to change, or a change is already being made." };
+  } catch (e) {
+    if (e instanceof InvalidInput || e instanceof LimitReached) return { ok: false, error: e.message };
+    throw e;
+  }
+  try {
+    const runId = await startMaking(id, `${id}:edit:${Date.now()}`);
+    await db.update(videos).set({ runId }).where(eq(videos.id, id));
+  } catch {
+    await markStartFailed(db, id); // puts the finished video back
   }
   revalidatePath("/", "layout");
   return { ok: true };

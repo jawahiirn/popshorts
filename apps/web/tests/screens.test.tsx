@@ -224,3 +224,21 @@ describe("signed-out and message pages", () => {
     expect(await violations(container)).toEqual([]);
   });
 });
+
+describe("changing a scene", () => {
+  it("offers new words only once they differ, a redraw with an optional note, and says why a change was undone", async () => {
+    const onEdit = vi.fn();
+    const video = { ...readyVideo, editError: "The change did not work. Your video is as it was." };
+    const { container } = render(<WatchScreen video={video} createHref="/" player={<div />} currentScene={2} onPickScene={() => {}} onEditScene={onEdit} />);
+    expect(screen.getByRole("alert").textContent).toMatch(/as it was/);
+    const words = screen.getByRole("button", { name: "Change the words, 1 credit" }) as HTMLButtonElement;
+    expect(words.disabled).toBe(true);
+    fireEvent.change(screen.getByRole("textbox", { name: "Scene 2 says" }), { target: { value: "A new line." } });
+    fireEvent.click(words);
+    expect(onEdit).toHaveBeenLastCalledWith(2, { line: "A new line." });
+    fireEvent.change(screen.getByRole("textbox", { name: /different in the picture/ }), { target: { value: "snow" } });
+    fireEvent.click(screen.getByRole("button", { name: "Redraw the picture, 1 credit" }));
+    expect(onEdit).toHaveBeenLastCalledWith(2, { redraw: true, picture: "snow" });
+    expect(await violations(container)).toEqual([]);
+  });
+});

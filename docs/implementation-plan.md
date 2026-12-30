@@ -24,6 +24,11 @@ A phase is finished only when its live check passes. Then stop and report before
 | 5. Real providers | Script, voice, image, caption adapters; `models.yaml`; error classes; `doctor` task | Contract tests on recorded answers; a few real runs, cost noted; listen to scene-by-scene narration | A real video from a typed prompt, **for the owner's account only** | Provider keys; approve spend |
 | 6. Credits and limits | Credit ledger (reserve, charge, refund), per-user rate limit, daily spend cap, MP4 download, delete | Two requests at once cannot overspend; a failed video is refunded; cap stops new runs | Public sign-up opens | Pick free credits and daily cap |
 | 7. Launch | Marketing page from `mockups/site` with real videos and a pause button, privacy page, error pages, backup and restore | axe and Lighthouse; restore tried once; one other person makes a video | Full site at `popshorts.netlify.app` | Publish the Google sign-in; approve launch |
+| 8. Scene changes | New words or a new picture for one scene of a finished video, 1 credit; a failed change leaves the video as it was | Only what depends on the change runs again; a failed change restores and refunds | Change a scene on the live site | Nothing |
+| 9. Voices and languages | Pick who reads the story and its language | The choice reaches the script and voice services; captions render in each script | A live video in another language | Nothing |
+| 10. Caption looks and music | A few caption styles; optional background music made by the project, so there are no rights to clear | Each look renders; music sits under the voice | A live video with both | Nothing |
+
+Phases 8 to 10 come from the "extended" list in architecture.md, section 10 (2026-12-30).
 
 ## Before starting
 
