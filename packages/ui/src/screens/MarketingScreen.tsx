@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { Button, ButtonLink } from "../components/Button";
 import { SampleFrame } from "../components/SampleFrame";
-import { artStyles } from "../types";
+import { artStyles, captionOptions, musicOptions, voiceOptions } from "../types";
+import type { CaptionLookId, LanguageId, SampleArt } from "../types";
 
 export interface DemoVideo {
   src: string;
@@ -22,6 +24,18 @@ const steps = [
   ["A voice reads it", "Each scene lasts as long as its words."],
   ["You get the video", "Captions on, tall format, ready to download."],
 ] as const;
+
+/** Each language in its own words, so its speakers spot it. */
+const languages: Record<LanguageId, string> = { en: "English", es: "Español", fr: "Français", de: "Deutsch", hi: "हिन्दी", ar: "العربية" };
+
+/** The caption looks as the video draws them, with the word being spoken in yellow. */
+const captionLooks: Record<CaptionLookId, { place: string; word: string; spoken: string; style?: CSSProperties }> = {
+  boxes: { place: "inset-x-1 top-[9%]", word: "bg-paper px-1 text-ink", spoken: "bg-accent px-1 text-ink" },
+  outline: { place: "inset-x-1 top-[62%]", word: "text-paper", spoken: "text-accent", style: { WebkitTextStroke: "4px var(--color-ink)", paintOrder: "stroke fill" } },
+  bar: { place: "inset-x-0 bottom-[11%] bg-ink/80 py-1", word: "text-paper", spoken: "text-accent" },
+};
+
+const sceneStrip: SampleArt[] = ["beam", "letter", "shore", "window", "signal"];
 
 /** The signed-out front page. Its videos are real output, passed in by the app. */
 export function MarketingScreen({ signInHref, privacyHref, demos, freeCredits, note }: {
@@ -121,6 +135,49 @@ export function MarketingScreen({ signInHref, privacyHref, demos, freeCredits, n
         </section>
       ) : null}
 
+      <section className="mx-auto grid max-w-5xl gap-8 px-4 pt-12 sm:px-8 md:grid-cols-2" aria-labelledby="sound-h">
+        <div>
+          <h2 id="sound-h" className="text-2xl font-extrabold [font-stretch:80%]">Pick the voice, the language and the music</h2>
+          <dl className="mt-6 grid gap-4">
+            <div>
+              <dt className="font-bold">Read by</dt>
+              {voiceOptions.map((v) => <dd key={v.value} className="text-soft first-letter:uppercase">{v.label}</dd>)}
+            </div>
+            <div>
+              <dt className="font-bold">In</dt>
+              <dd className="flex flex-wrap gap-x-4 text-soft">
+                {Object.entries(languages).map(([code, name]) => <span key={code} lang={code}>{name}</span>)}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-bold">With music, or without</dt>
+              <dd className="text-soft first-letter:uppercase">{musicOptions.filter((m) => m.value !== "none").map((m) => m.label).join(", ")}. PopShorts makes the music itself, so there is nothing to license.</dd>
+            </div>
+          </dl>
+        </div>
+        <div>
+          <h3 className="text-xl font-extrabold [font-stretch:80%]">Three caption looks</h3>
+          <ul className="mt-4 grid grid-cols-3 gap-3">
+            {captionOptions.map((c) => {
+              const look = captionLooks[c.value];
+              return (
+                <li key={c.value} className="text-sm font-bold">
+                  <span className="relative mb-1 block aspect-[9/16] overflow-hidden rounded-block border-3 border-ink">
+                    <SampleFrame art="beam" style="watercolour" />
+                    <span aria-hidden="true" style={look.style} className={`absolute flex flex-wrap justify-center gap-x-1 font-extrabold [font-stretch:75%] ${look.place}`}>
+                      <span className={look.word}>something</span>
+                      <span className={look.spoken}>writes</span>
+                      <span className={look.word}>back</span>
+                    </span>
+                  </span>
+                  <span className="first-letter:uppercase inline-block">{c.label}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
+
       <section className="mx-auto max-w-5xl px-4 py-12 sm:px-8" aria-labelledby="styles-h">
         <h2 id="styles-h" className="text-2xl font-extrabold [font-stretch:80%]">Five ways to draw it</h2>
         <p className="mt-2 text-soft">Sketches of each style. Your pictures are drawn for your own story.</p>
@@ -134,6 +191,23 @@ export function MarketingScreen({ signInHref, privacyHref, demos, freeCredits, n
             </li>
           ))}
         </ul>
+      </section>
+
+      <section data-story="bedtime" className="bg-field px-4 py-12 text-paper sm:px-8" aria-labelledby="change-h">
+        <div className="mx-auto grid max-w-5xl items-center gap-8 md:grid-cols-2">
+          <div>
+            <h2 id="change-h" className="text-2xl font-extrabold [font-stretch:80%]">Change one scene, keep the rest</h2>
+            <p className="mt-4 text-lg">Reword a line and the voice reads it again. Or say what should be different in the picture and it is redrawn.</p>
+            <p className="mt-4">Each change costs 1 credit. If one fails, your video stays as it was and the credit comes back.</p>
+          </div>
+          <ul aria-hidden="true" className="grid grid-cols-5 gap-2">
+            {sceneStrip.map((art, i) => (
+              <li key={art} className={`aspect-[4/5] overflow-hidden rounded-block border-3 ${i === 2 ? "border-accent" : "border-paper"}`}>
+                <SampleFrame art={art} style="watercolour" />
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
       <footer className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t-3 border-ink px-4 py-5 sm:px-8">
