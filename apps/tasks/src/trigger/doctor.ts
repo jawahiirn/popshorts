@@ -3,14 +3,15 @@ import { missingKeys, realProviders } from "@popshorts/providers";
 
 /**
  * Weekly: one tiny call to each configured model, so a retired or renamed model shows up here as a
- * failed run before a user meets it. Costs well under a cent. Does nothing until the keys exist.
+ * failed run before a user meets it. Costs well under a cent. Does nothing until a key exists;
+ * with only some of the keys it fails, because every video would quietly be a placeholder.
  */
 export const doctor = schedules.task({
   id: "doctor",
   cron: "0 6 * * 1",
   run: async () => {
     const missing = missingKeys(process.env);
-    if (missing.length) {
+    if (!process.env.OPENAI_API_KEY && !process.env.ELEVENLABS_API_KEY) {
       logger.log("Skipped: provider keys not set", { missing });
       return { checked: [] as string[], skipped: missing };
     }
