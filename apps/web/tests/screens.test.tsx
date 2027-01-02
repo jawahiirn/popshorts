@@ -215,6 +215,10 @@ describe("signed-out and message pages", () => {
     expect(screen.getByRole("button", { name: "Turn sound on" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe("/privacy");
     expect(screen.getByText("Sample videos for now.")).toBeTruthy();
+    for (const name of ["Pick the voice, the language and the music", "Three caption looks", "Change one scene, keep the rest"]) {
+      expect(screen.getByRole("heading", { name })).toBeTruthy();
+    }
+    expect(screen.getByText("हिन्दी").getAttribute("lang")).toBe("hi");
     expect(await violations(container)).toEqual([]);
   });
   it("privacy gives the contact only when one is set", async () => {
