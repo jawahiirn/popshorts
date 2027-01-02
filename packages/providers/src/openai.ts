@@ -2,7 +2,7 @@ import { evenWordTimings } from "@popshorts/core";
 import { send } from "./http";
 import type { Fetch } from "./http";
 import { ProviderError } from "./types";
-import type { Captioner, ImageMaker, ScriptWriter, VoiceMaker } from "./types";
+import type { Captioner, ImageMaker, ScriptWriter } from "./types";
 
 const API = "https://api.openai.com/v1";
 const headers = (key: string) => ({ "content-type": "application/json", authorization: `Bearer ${key}` });
@@ -115,34 +115,6 @@ export function pcmToWav(pcm: Uint8Array, rate: number): Uint8Array {
   v.setUint32(40, pcm.length, true);
   new Uint8Array(buf).set(pcm, 44);
   return new Uint8Array(buf);
-}
-
-const PCM_RATE = 24000; // OpenAI's "pcm" format: 24 kHz, 16-bit, mono, little-endian
-
-/** OpenAI's nearest voice to each of ours; anything else uses the configured one. */
-const openaiVoices: Record<string, string> = { storyteller: "fable", reassuring: "coral", clear: "nova", deep: "onyx", playful: "shimmer" };
-
-export function openaiVoice(f: Fetch, key: string, model: string, voice: string): VoiceMaker {
-  return {
-    provider: "openai",
-    model,
-    async speak({ text, voice: chosen }) {
-      const res = await send(f, "openai", `${API}/audio/speech`, {
-        method: "POST",
-        headers: headers(key),
-        body: JSON.stringify({
-          model,
-          voice: openaiVoices[chosen ?? ""] ?? voice,
-          input: text,
-          response_format: "pcm",
-          instructions: "Narrate a short story warmly at a steady, unhurried pace. Do not add or skip words.",
-        }),
-      });
-      const pcm = new Uint8Array(await res.arrayBuffer());
-      if (pcm.length < PCM_RATE / 5) throw new ProviderError("bad_output", "The audio was empty", "openai");
-      return { audio: pcmToWav(normalisePcm(pcm), PCM_RATE), mime: "audio/wav", seconds: pcm.length / 2 / PCM_RATE };
-    },
-  };
 }
 
 export function openaiImage(f: Fetch, key: string, model: string): ImageMaker {

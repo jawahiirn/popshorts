@@ -22,6 +22,8 @@ describe("planning", () => {
     expect(wordBudget(6)).toBe(15);
     expect(wordBudget(0.2)).toBe(3);
     expect(wordBudget(5, "ar")).toBe(7);
+    expect(wordBudget(5, "hi")).toBe(11);
+    expect(wordBudget(5, "fr")).toBe(wordBudget(5));
   });
 });
 

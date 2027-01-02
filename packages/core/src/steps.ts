@@ -27,9 +27,14 @@ export function isSeconds(n: number): n is Seconds {
   return n === 15 || n === 30 || n === 60;
 }
 
-/** About 2.5 spoken words a second. Arabic words are longer: a measured story ran at 1.4. */
+/**
+ * Spoken words a second, from measured stories: Arabic ran at 1.4, and Hindi took 18 s for 15 s of words
+ * at 2.5. Languages not listed have not been measured and use the English pace.
+ */
+const wordsPerSecond: Record<string, number> = { en: 2.5, hi: 2.1, ar: 1.4 };
+
 export function wordBudget(sceneSeconds: number, language = "en"): number {
-  return Math.max(3, Math.round(sceneSeconds * (language === "ar" ? 1.4 : 2.5)));
+  return Math.max(3, Math.round(sceneSeconds * (wordsPerSecond[language] ?? wordsPerSecond.en)));
 }
 
 const key = (s: StepRef) => `${s.kind}:${s.scene ?? 0}`;
